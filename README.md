@@ -12,6 +12,12 @@ npm run preview  # serve the production build
 npm run lint
 ```
 
+## Deploying
+
+Every push to `main` builds the site and publishes it to GitHub Pages through `.github/workflows/deploy.yml`.
+
+The share preview shown when the link is posted somewhere is `public/og.jpg` (1200×630), wired up in `index.html`.
+
 ## Make it yours
 
 All copy lives in [`src/content.ts`](src/content.ts): name, hero lines, about text, projects, stack, experience, email and social links. Wrap a word in `*asterisks*` to set it in the italic accent face.
