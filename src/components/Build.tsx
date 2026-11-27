@@ -1,15 +1,10 @@
 import { buildSection } from '../content'
-import { ChapterHead } from './Rich'
+import { Chapter } from './Chapter'
 
 export function Build() {
   return (
-    <section id="build" data-stage className="container-page py-24 lg:py-32">
-      <ChapterHead index="02" word="Build" tone="warn" line={buildSection.line} />
-
-      <div
-        data-anim="stagger"
-        className="mt-12 grid grid-cols-2 gap-x-8 gap-y-10 lg:mt-16 lg:w-[56%]"
-      >
+    <Chapter id="build" index="02" word="Build" tone="warn" line={buildSection.line}>
+      <div data-anim="stagger" className="grid grid-cols-2 gap-x-8 gap-y-10 lg:w-[56%]">
         {buildSection.groups.map((group) => (
           <div key={group.title} className="border-t border-line pt-5">
             <h3 className="label">{group.title}</h3>
@@ -21,6 +16,6 @@ export function Build() {
           </div>
         ))}
       </div>
-    </section>
+    </Chapter>
   )
 }

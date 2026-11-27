@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Project, Tone } from '../content'
 import { toneText } from '../lib/tone'
-import { ChapterHead } from './Rich'
+import { Chapter } from './Chapter'
 
 /** A motto section built around one project: the word, then the project beside its diagram. */
 export function Feature({
@@ -23,12 +23,10 @@ export function Feature({
   children: ReactNode
 }) {
   return (
-    <section id={id} data-stage className="container-page py-24 lg:py-32">
-      <ChapterHead index={index} word={word} tone={tone} line={line} />
-
+    <Chapter id={id} index={index} word={word} tone={tone} line={line}>
       <article
         data-anim="reveal"
-        className="panel mt-12 grid overflow-hidden lg:mt-16 lg:grid-cols-[5fr_6fr]"
+        className="panel grid overflow-hidden lg:grid-cols-[5fr_6fr]"
       >
         <div className="flex flex-col p-6 sm:p-8 lg:p-10">
           <p className="label">{project.kind}</p>
@@ -66,6 +64,6 @@ export function Feature({
           {children}
         </div>
       </article>
-    </section>
+    </Chapter>
   )
 }

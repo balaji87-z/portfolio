@@ -9,7 +9,7 @@ export function LabChart() {
   const firstLab = classes.map((_, i) => classes.slice(0, i).reduce((sum, c) => sum + c.labs, 0))
 
   return (
-    <figure className="w-full max-w-md font-mono text-[11px] text-mute">
+    <figure className="w-full max-w-lg font-mono text-[11px] text-mute">
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-2">
           <span className="size-1.5 rounded-full bg-danger" aria-hidden />
@@ -18,7 +18,7 @@ export function LabChart() {
         <span>FLAG&#123;…&#125;</span>
       </div>
 
-      <div className="mt-6 grid h-36 grid-cols-10 items-end gap-1.5 sm:h-44 sm:gap-2" aria-hidden>
+      <div className="mt-6 grid grid-cols-10 items-end gap-1.5 sm:gap-2" aria-hidden>
         {classes.map((c, n) => (
           <div key={c.short} className="flex flex-col-reverse gap-1.5 sm:gap-2">
             {Array.from({ length: c.labs }, (_, i) => (
@@ -62,7 +62,7 @@ const REQUESTS = [
 /** kortex-shield: requests reach the firewall; attacks stop there, ordinary traffic carries on. */
 export function WafStream() {
   return (
-    <figure className="w-full max-w-md font-mono text-[11px] text-mute">
+    <figure className="w-full max-w-lg font-mono text-[11px] text-mute">
       <div className="relative h-4" aria-hidden>
         <span className="absolute left-0">requests</span>
         <span className="absolute left-[62%] -translate-x-1/2 text-accent">WAF</span>

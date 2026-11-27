@@ -62,11 +62,11 @@
     }
   }
 
-  /* A faint engineering grid and colour wash behind the canvas; also what shows if WebGL is unavailable. */
+  /* A faint engineering grid and colour wash laid over the canvas; also what shows if WebGL is unavailable. */
   .backdrop {
     background:
-      radial-gradient(55% 45% at 80% 20%, rgb(61 255 122 / 0.09), transparent 70%),
-      radial-gradient(45% 40% at 10% 90%, rgb(61 255 122 / 0.05), transparent 70%), var(--color-ink);
+      radial-gradient(55% 45% at 80% 20%, rgb(61 255 122 / 0.07), transparent 70%),
+      radial-gradient(45% 40% at 10% 90%, rgb(61 255 122 / 0.04), transparent 70%);
   }
   .backdrop::after {
     content: '';
@@ -142,6 +142,43 @@
   .link-line:hover,
   .link-line:focus-visible {
     background-size: 100% 1px;
+  }
+
+  /* The nav link of the chapter on screen takes that chapter's colour. */
+  .nav-link {
+    position: relative;
+    color: rgb(232 239 233 / 0.6);
+    transition: color 0.3s ease;
+  }
+  .nav-link:hover {
+    color: var(--color-paper);
+  }
+  .nav-link::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -0.75rem;
+    width: 5px;
+    height: 5px;
+    border-radius: 9999px;
+    background: currentColor;
+    opacity: 0;
+    translate: 0 -50%;
+    transition: opacity 0.3s ease;
+  }
+  [data-chapter='break'] .nav-link[href='#break'] {
+    color: var(--color-danger);
+  }
+  [data-chapter='build'] .nav-link[href='#build'] {
+    color: var(--color-warn);
+  }
+  [data-chapter='secure'] .nav-link[href='#secure'] {
+    color: var(--color-accent);
+  }
+  [data-chapter='break'] .nav-link[href='#break']::before,
+  [data-chapter='build'] .nav-link[href='#build']::before,
+  [data-chapter='secure'] .nav-link[href='#secure']::before {
+    opacity: 1;
   }
 
   /* One lab in the ZAP-LABS chart. --i staggers when each one flashes as captured. */

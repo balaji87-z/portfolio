@@ -40,10 +40,9 @@ export default function App() {
 
   return (
     <div ref={root}>
-      <div aria-hidden className="backdrop pointer-events-none fixed inset-0 -z-20" />
       <div
         aria-hidden
-        className={`pointer-events-none fixed inset-0 -z-10 transition-opacity duration-[1600ms] ${
+        className={`pointer-events-none fixed inset-0 -z-20 transition-opacity duration-[1600ms] ${
           sceneReady ? 'opacity-100' : 'opacity-0'
         }`}
       >
@@ -53,6 +52,7 @@ export default function App() {
           </Suspense>
         </SceneBoundary>
       </div>
+      <div aria-hidden className="backdrop pointer-events-none fixed inset-0 -z-10" />
       <div aria-hidden className="grain pointer-events-none fixed inset-0 z-50" />
 
       <Nav />

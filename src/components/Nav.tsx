@@ -15,10 +15,10 @@ export function Nav() {
           <span className="hidden sm:block">{site.name}</span>
         </a>
 
-        <ul className="hidden items-center gap-7 md:flex">
+        <ul className="hidden items-center gap-9 md:flex">
           {hero.words.map((word) => (
             <li key={word.href}>
-              <a href={word.href} className="link-line text-paper/70 hover:text-paper">
+              <a href={word.href} className="nav-link">
                 {word.text}
               </a>
             </li>

@@ -30,14 +30,14 @@ The page follows the motto: a hero, then **Break** (ZAP-LABS), **Build** (the st
 
 | Path | What it does |
 | --- | --- |
-| `src/three/Scene.tsx` | The 3D scene: a shell of separate panels, drawn with a small custom shader. `POSES` has one entry per page section and sets where the shell sits, its size, colour and how shattered it is. |
+| `src/three/Scene.tsx` | The 3D scene: a shell of separate panels, drawn with a small custom shader and rendered through a bloom pass. Panels lift under the cursor. `POSES` has one entry per stage and sets where the shell sits, its size, colour and how shattered it is. |
 | `src/lib/store.ts` | Tracks scroll progress, the current section and the pointer, and shares them with the scene. |
 | `src/lib/motion.ts` | Smooth scrolling (Lenis) and scroll animations (GSAP ScrollTrigger). |
 | `src/components/Feature.tsx` | A motto section built around one project, with its numbers and tech stack. |
 | `src/components/Diagrams.tsx` | The live diagrams beside each project: labs per vulnerability class, and requests meeting the firewall. |
 | `src/index.css` | Theme colours and fonts (`@theme`), plus the panel, button and diagram styles. |
 
-Adding a page section: give its outer element `data-stage` and add a matching entry to `POSES`.
+Each chapter is two stages, its opening and its content (`src/components/Chapter.tsx`). Adding a page section: give its outer element `data-stage` and add a matching entry to `POSES`, in page order.
 
 Elements animate on scroll through a `data-anim` attribute: `reveal` (fade up) or `stagger` (children fade up in turn).
 

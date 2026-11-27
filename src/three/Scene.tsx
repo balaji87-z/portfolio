@@ -1,6 +1,10 @@
-import { Canvas, useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { pointerState, scrollState } from '../lib/store'
 
 const INK = '#050806'
@@ -14,18 +18,33 @@ type Pose = {
   shatter: number
   /** Colour of the glowing edges. */
   color: string
-  /** Overall brightness. Lower it where copy sits directly on top of the shell. */
+  /** Overall brightness on wide screens. Lower it where copy sits directly on top of the shell. */
   glow: number
+  /** Brightness on portrait screens, where the shell is parked at the top behind whatever scrolls past. */
+  narrowGlow: number
 }
 
-// One pose per page section, in order: hero, Break, Build, Secure, contact.
-// The shell eases between neighbours as you scroll.
+const GREEN = '#3dff7a'
+const RED = '#ff4d5e'
+const AMBER = '#ffb547'
+
+// One pose per `data-stage` element, in page order. Each chapter has two: its opening, where the
+// shell is the subject, and its body, where the shell gets out of the way. The shell eases between
+// neighbours as you scroll.
 const POSES: Pose[] = [
-  { position: [2.25, 0.0, 0], scale: 1.5, shatter: 0, color: '#3dff7a', glow: 1 },
-  { position: [2.7, 1.2, -0.6], scale: 0.78, shatter: 1, color: '#ff4d5e', glow: 1 },
-  { position: [2.7, 0.15, -0.6], scale: 1.15, shatter: 0.38, color: '#ffb547', glow: 1 },
-  { position: [2.7, 1.25, -0.6], scale: 0.8, shatter: 0, color: '#3dff7a', glow: 1 },
-  { position: [0, 0.1, -2.2], scale: 1.75, shatter: 0, color: '#3dff7a', glow: 0.2 },
+  // Hero: sealed.
+  { position: [2.25, 0, 0], scale: 1.5, shatter: 0, color: GREEN, glow: 1, narrowGlow: 0.85 },
+  // Break: blown apart, then it leaves over the top as the project scrolls in.
+  { position: [2.35, 0.5, -0.2], scale: 1.05, shatter: 1, color: RED, glow: 1.25, narrowGlow: 1 },
+  { position: [2.6, 4.8, -0.6], scale: 0.9, shatter: 0.9, color: RED, glow: 0.7, narrowGlow: 0.14 },
+  // Build: comes back half-assembled and keeps closing up beside the stack list.
+  { position: [2.4, 0.5, -0.2], scale: 1.0, shatter: 0.5, color: AMBER, glow: 1, narrowGlow: 0.85 },
+  { position: [2.75, 0.1, -0.4], scale: 1.15, shatter: 0.2, color: AMBER, glow: 1, narrowGlow: 0.14 },
+  // Secure: sealed again.
+  { position: [2.35, 0.55, -0.2], scale: 1.25, shatter: 0, color: GREEN, glow: 1, narrowGlow: 0.85 },
+  { position: [2.6, 4.8, -0.6], scale: 0.9, shatter: 0, color: GREEN, glow: 0.7, narrowGlow: 0.14 },
+  // Contact: large and dim behind the headline.
+  { position: [0, 0.1, -2.2], scale: 1.75, shatter: 0, color: GREEN, glow: 0.16, narrowGlow: 0.1 },
 ]
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
@@ -44,6 +63,9 @@ function seeded(seed: number) {
 const SHELL_VERTEX = /* glsl */ `
   uniform float uShatter;
   uniform float uTime;
+  uniform vec3 uRayOrigin;
+  uniform vec3 uRayDir;
+  uniform float uHover;
   attribute vec3 aCenter;
   attribute vec3 aBary;
   attribute float aRand;
@@ -51,6 +73,7 @@ const SHELL_VERTEX = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vView;
   varying float vRand;
+  varying float vLift;
 
   mat3 rotation(vec3 axis, float angle) {
     float s = sin(angle);
@@ -72,7 +95,14 @@ const SHELL_VERTEX = /* glsl */ `
 
     vec3 axis = normalize(vec3(aRand - 0.5, fract(aRand * 7.13) - 0.5, fract(aRand * 13.7) - 0.5) + 0.001);
     mat3 spin = rotation(axis, uShatter * (aRand - 0.5) * 7.0);
-    float drift = uShatter * (0.35 + aRand * 1.35 + 0.1 * sin(uTime * 0.6 + aRand * 40.0));
+    float drift = uShatter * (0.3 + aRand * 1.15 + 0.1 * sin(uTime * 0.6 + aRand * 40.0));
+
+    // Panels facing the pointer lift off the surface. The ray arrives in this mesh's own space.
+    vec3 toCenter = aCenter - uRayOrigin;
+    float away = length(toCenter - uRayDir * dot(toCenter, uRayDir));
+    float facing = step(dot(outward, uRayDir), 0.0);
+    vLift = smoothstep(0.5, 0.0, away) * facing * uHover * (1.0 - min(uShatter, 1.0) * 0.85);
+    drift += vLift * 0.22;
 
     vec4 mv = modelViewMatrix * vec4(aCenter + outward * drift + spin * local, 1.0);
     vNormal = normalize(normalMatrix * (spin * outward));
@@ -92,6 +122,7 @@ const SHELL_FRAGMENT = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vView;
   varying float vRand;
+  varying float vLift;
 
   void main() {
     vec3 n = normalize(vNormal);
@@ -107,7 +138,7 @@ const SHELL_FRAGMENT = /* glsl */ `
     // A few panels light up and change every couple of seconds, like status cells.
     float lit = step(0.92, fract(vRand * 91.7 + floor(uTime * 0.5 + vRand * 10.0) * 0.37));
 
-    vec3 face = uFace * (0.5 + 1.4 * light) + uEdge * (rim * 0.45 + lit * 0.4);
+    vec3 face = uFace * (0.5 + 1.4 * light) + uEdge * (rim * 0.3 + lit * 0.4 + vLift * 0.22);
     gl_FragColor = vec4(mix(face, uEdge * 1.5, edge) * uGlow, 1.0);
 
     #include <tonemapping_fragment>
@@ -150,6 +181,7 @@ function shellGeometry() {
 
 function Shell() {
   const group = useRef<THREE.Group>(null!)
+  const shell = useRef<THREE.Mesh>(null!)
   const core = useRef<THREE.Mesh>(null!)
   const rings = useRef<THREE.Group>(null!)
   const material = useRef<THREE.ShaderMaterial>(null!)
@@ -158,17 +190,33 @@ function Shell() {
 
   const geometry = useMemo(() => shellGeometry(), [])
   const colors = useMemo(() => POSES.map((p) => new THREE.Color(p.color)), [])
+  // On load the shell starts as scattered panels and pulls itself together.
+  const intro = useMemo(
+    () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1.15),
+    [],
+  )
   const uniforms = useMemo(
     () => ({
-      uShatter: { value: POSES[0].shatter },
+      uShatter: { value: POSES[0].shatter + intro },
       uTime: { value: 0 },
       uGlow: { value: POSES[0].glow },
       uEdge: { value: new THREE.Color(POSES[0].color) },
       uFace: { value: new THREE.Color('#06140c') },
+      uRayOrigin: { value: new THREE.Vector3(0, 0, 10) },
+      uRayDir: { value: new THREE.Vector3(0, 0, -1) },
+      uHover: { value: 0 },
     }),
-    [],
+    [intro],
   )
-  const scratchRef = useRef({ color: new THREE.Color(), lastY: 0, speed: 0 })
+  const scratchRef = useRef({
+    color: new THREE.Color(),
+    lastY: 0,
+    speed: 0,
+    raycaster: new THREE.Raycaster(),
+    ndc: new THREE.Vector2(),
+    ray: new THREE.Ray(),
+    inverse: new THREE.Matrix4(),
+  })
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.1)
@@ -185,9 +233,7 @@ function Shell() {
     const x = THREE.MathUtils.lerp(a.position[0], b.position[0], t) * spread
     const y = narrow ? 1.75 : THREE.MathUtils.lerp(a.position[1], b.position[1], t)
     const z = THREE.MathUtils.lerp(a.position[2], b.position[2], t) - (narrow ? 1.5 : 0)
-    const scale = narrow
-      ? THREE.MathUtils.lerp(0.62, 0.5, Math.min(stage, 1))
-      : THREE.MathUtils.lerp(a.scale, b.scale, t)
+    const scale = THREE.MathUtils.lerp(a.scale, b.scale, t) * (narrow ? 0.42 : 1)
 
     const g = group.current
     g.position.x = THREE.MathUtils.damp(g.position.x, x, 4, dt)
@@ -209,14 +255,25 @@ function Shell() {
     rings.current.rotation.x += dt * 0.06
 
     const u = material.current.uniforms
-    // Past the hero on portrait screens the shell sits behind copy, so it dims and breaks apart less.
-    const behindCopy = narrow ? THREE.MathUtils.lerp(0.8, 0.22, Math.min(stage, 1)) : 1
-    const glow = THREE.MathUtils.lerp(a.glow, b.glow, t) * behindCopy
+    const glow = narrow
+      ? THREE.MathUtils.lerp(a.narrowGlow, b.narrowGlow, t)
+      : THREE.MathUtils.lerp(a.glow, b.glow, t)
+    const opening = intro * (1 - smooth(THREE.MathUtils.clamp((state.clock.elapsedTime - 0.4) / 2.2, 0, 1)))
     const shatter =
-      THREE.MathUtils.lerp(a.shatter, b.shatter, t) * (narrow ? 0.55 : 1) + scratch.speed * 0.12
+      THREE.MathUtils.lerp(a.shatter, b.shatter, t) * (narrow ? 0.55 : 1) +
+      scratch.speed * 0.12 +
+      opening
     u.uTime.value = state.clock.elapsedTime
     u.uShatter.value = THREE.MathUtils.damp(u.uShatter.value, shatter, 5, dt)
     u.uGlow.value = THREE.MathUtils.damp(u.uGlow.value, glow, 4, dt)
+
+    // Hand the shader the pointer's ray in the shell's own space, so the test there is a plain distance.
+    scratch.raycaster.setFromCamera(scratch.ndc.set(pointerState.x, pointerState.y), state.camera)
+    scratch.inverse.copy(shell.current.matrixWorld).invert()
+    scratch.ray.copy(scratch.raycaster.ray).applyMatrix4(scratch.inverse)
+    ;(u.uRayOrigin.value as THREE.Vector3).lerp(scratch.ray.origin, 1 - Math.exp(-10 * dt))
+    ;(u.uRayDir.value as THREE.Vector3).lerp(scratch.ray.direction, 1 - Math.exp(-10 * dt)).normalize()
+    u.uHover.value = THREE.MathUtils.damp(u.uHover.value, pointerState.active ? 1 : 0, 4, dt)
 
     const edge = u.uEdge.value as THREE.Color
     edge.lerp(scratch.color.lerpColors(colors[i], colors[i + 1], t), 1 - Math.exp(-4 * dt))
@@ -230,7 +287,7 @@ function Shell() {
 
   return (
     <group ref={group} position={POSES[0].position} scale={POSES[0].scale}>
-      <mesh geometry={geometry}>
+      <mesh ref={shell} geometry={geometry}>
         <shaderMaterial
           ref={material}
           uniforms={uniforms}
@@ -281,12 +338,12 @@ function Drifters() {
 
   const drifters = useMemo<Drifter[]>(() => {
     const rand = seeded(7)
-    return Array.from({ length: 10 }, (_, i) => {
+    return Array.from({ length: 8 }, (_, i) => {
       // Alternate sides and keep the centre lane clear so they never sit behind the copy for long.
       const side = i % 2 === 0 ? 1 : -1
       return {
         kind: i % 3,
-        position: [side * (4.6 + rand() * 4), (rand() - 0.5) * 6.5, -5 - i * 3.4 - rand()],
+        position: [side * (5.2 + rand() * 4), (rand() - 0.5) * 6.5, -6 - i * 4 - rand()],
         rotation: [rand() * Math.PI, rand() * Math.PI, rand() * Math.PI],
         scale: 0.35 + rand() * 0.6,
         spin: [(rand() - 0.5) * 0.5, (rand() - 0.5) * 0.5],
@@ -309,7 +366,7 @@ function Drifters() {
           {d.kind === 0 && <octahedronGeometry args={[0.75, 0]} />}
           {d.kind === 1 && <icosahedronGeometry args={[0.7, 0]} />}
           {d.kind === 2 && <tetrahedronGeometry args={[0.8, 0]} />}
-          <meshBasicMaterial color="#3dff7a" wireframe transparent opacity={0.2} />
+          <meshBasicMaterial color="#3dff7a" wireframe transparent opacity={0.12} />
         </mesh>
       ))}
     </group>
@@ -327,7 +384,7 @@ const DUST_VERTEX = /* glsl */ `
     p.y += sin(uTime * 0.25 + position.x * 0.6 + position.z * 0.3) * 0.18;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = uSize * aScale / -mv.z;
+    gl_PointSize = min(uSize * aScale / -mv.z, uSize * 0.22);
     // Fade out in the distance (stands in for fog) and just before passing the camera.
     vAlpha = smoothstep(28.0, 7.0, -mv.z) * smoothstep(0.3, 2.0, -mv.z);
   }
@@ -421,19 +478,52 @@ function World({ dust }: { dust: number }) {
   )
 }
 
+/** Renders through a bloom pass, so bright edges and particles glow instead of sitting flat. */
+function Effects() {
+  const gl = useThree((state) => state.gl)
+  const scene = useThree((state) => state.scene)
+  const camera = useThree((state) => state.camera)
+  const size = useThree((state) => state.size)
+  const dpr = useThree((state) => state.viewport.dpr)
+
+  const composer = useMemo(() => {
+    // Half-float keeps values above 1 for the bloom to pick up; the samples keep edges antialiased.
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })
+    const composer = new EffectComposer(gl, target)
+    composer.addPass(new RenderPass(scene, camera))
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.5, 0.3))
+    composer.addPass(new OutputPass())
+    return composer
+  }, [gl, scene, camera])
+
+  useEffect(() => {
+    composer.setPixelRatio(dpr)
+    composer.setSize(size.width, size.height)
+  }, [composer, size, dpr])
+
+  useEffect(() => () => composer.dispose(), [composer])
+
+  // A positive priority tells React Three Fiber to stop rendering by itself and leave it to this.
+  useFrame(() => composer.render(), 1)
+
+  return null
+}
+
 export default function Scene({ onReady }: { onReady?: () => void }) {
   const small = typeof window !== 'undefined' && window.innerWidth < 768
 
   return (
     <Canvas
-      dpr={[1, small ? 1.5 : 1.75]}
+      dpr={[1, 1.5]}
       camera={{ position: [0, 0, 7], fov: 38, near: 0.1, far: 60 }}
-      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+      gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}
       onCreated={onReady}
     >
+      <color attach="background" args={[INK]} />
       <fog attach="fog" args={[INK, 9, 30]} />
       <Shell />
       <World dust={small ? 700 : 1600} />
+      <Effects />
     </Canvas>
   )
 }
