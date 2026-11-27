@@ -23,10 +23,10 @@ export const site = {
 export const hero = {
   /** The motto. Each word links to the section it names. */
   words: [
-    { text: 'Break', href: '#break', tone: 'danger' },
-    { text: 'Build', href: '#build', tone: 'warn' },
-    { text: 'Secure', href: '#secure', tone: 'accent' },
-  ] satisfies { text: string; href: string; tone: Tone }[],
+    { text: 'Break', href: '#break', tone: 'danger', subject: 'ZAP-LABS' },
+    { text: 'Build', href: '#build', tone: 'warn', subject: 'Stack' },
+    { text: 'Secure', href: '#secure', tone: 'accent', subject: 'kortex-shield' },
+  ] satisfies { text: string; href: string; tone: Tone; subject: string }[],
   intro: 'A cyber range to break into, and a firewall you can measure.',
   cta: 'See the work',
 }

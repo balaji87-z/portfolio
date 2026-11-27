@@ -6,3 +6,10 @@ export const toneText: Record<Tone, string> = {
   warn: 'text-warn',
   accent: 'text-accent',
 }
+
+/** Sets `--tone` on an element, for styles that tint themselves with the chapter's colour. */
+export const toneScope: Record<Tone, string> = {
+  danger: 'tone-danger',
+  warn: 'tone-warn',
+  accent: 'tone-accent',
+}

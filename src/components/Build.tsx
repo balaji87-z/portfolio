@@ -1,19 +1,26 @@
 import { buildSection } from '../content'
+import { moveSpotlight } from '../lib/spotlight'
 import { Chapter } from './Chapter'
 
 export function Build() {
   return (
     <Chapter id="build" index="02" word="Build" tone="warn" line={buildSection.line}>
-      <div data-anim="stagger" className="grid grid-cols-2 gap-x-8 gap-y-10 lg:w-[56%]">
+      <div data-anim="stagger" className="grid gap-3 sm:grid-cols-2 lg:w-[54%]">
         {buildSection.groups.map((group) => (
-          <div key={group.title} className="border-t border-line pt-5">
-            <h3 className="label">{group.title}</h3>
-            <ul className="mt-4 space-y-2 font-mono text-sm text-paper/85">
+          <section
+            key={group.title}
+            onPointerMove={moveSpotlight}
+            className="card tone-warn rounded-3xl p-6 sm:p-7"
+          >
+            <h3 className="text-lg font-medium tracking-[-0.02em]">{group.title}</h3>
+            <ul className="mt-5 flex flex-wrap gap-1.5">
               {group.items.map((item) => (
-                <li key={item}>{item}</li>
+                <li key={item} className="chip">
+                  {item}
+                </li>
               ))}
             </ul>
-          </div>
+          </section>
         ))}
       </div>
     </Chapter>

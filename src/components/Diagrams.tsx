@@ -9,18 +9,15 @@ export function LabChart() {
   const firstLab = classes.map((_, i) => classes.slice(0, i).reduce((sum, c) => sum + c.labs, 0))
 
   return (
-    <figure className="w-full max-w-lg font-mono text-[11px] text-mute">
-      <div className="flex items-center justify-between">
-        <span className="flex items-center gap-2">
-          <span className="size-1.5 rounded-full bg-danger" aria-hidden />
-          {total} live targets
-        </span>
-        <span>FLAG&#123;…&#125;</span>
+    <figure className="w-full max-w-lg text-xs text-mute">
+      <div className="flex items-center justify-between" aria-hidden>
+        <span className="text-sm text-paper">Labs by vulnerability class</span>
+        <span className="font-mono text-[11px]">FLAG&#123;…&#125;</span>
       </div>
 
-      <div className="mt-6 grid grid-cols-10 items-end gap-1.5 sm:gap-2" aria-hidden>
+      <div className="mt-8 grid grid-cols-10 items-end gap-1.5 sm:gap-2.5" aria-hidden>
         {classes.map((c, n) => (
-          <div key={c.short} className="flex flex-col-reverse gap-1.5 sm:gap-2">
+          <div key={c.short} className="flex flex-col-reverse gap-1.5 sm:gap-2.5">
             {Array.from({ length: c.labs }, (_, i) => (
               <span
                 key={i}
@@ -32,12 +29,17 @@ export function LabChart() {
         ))}
       </div>
       <div
-        className="mt-3 grid grid-cols-10 gap-1.5 text-center text-[8px] tracking-tight sm:gap-2 sm:text-[9px]"
+        className="mt-3 grid grid-cols-10 gap-1.5 text-center font-mono text-[8px] tracking-tight sm:gap-2.5 sm:text-[9px]"
         aria-hidden
       >
         {classes.map((c) => (
           <span key={c.short}>{c.short}</span>
         ))}
+      </div>
+
+      <div className="mt-8 flex items-center gap-2 border-t border-line pt-4" aria-hidden>
+        <span className="size-1.5 rounded-full bg-danger shadow-[0_0_8px_var(--color-danger)]" />
+        One cell per lab. A flash is a captured flag.
       </div>
 
       <figcaption className="sr-only">
@@ -62,19 +64,18 @@ const REQUESTS = [
 /** kortex-shield: requests reach the firewall; attacks stop there, ordinary traffic carries on. */
 export function WafStream() {
   return (
-    <figure className="w-full max-w-lg font-mono text-[11px] text-mute">
-      <div className="relative h-4" aria-hidden>
-        <span className="absolute left-0">requests</span>
-        <span className="absolute left-[62%] -translate-x-1/2 text-accent">WAF</span>
-        <span className="absolute right-0">target</span>
+    <figure className="w-full max-w-lg text-xs text-mute">
+      <div className="relative h-5" aria-hidden>
+        <span className="absolute left-0">Requests</span>
+        <span className="absolute left-[62%] -translate-x-1/2 text-sm text-paper">Firewall</span>
+        <span className="absolute right-0">Target</span>
       </div>
 
-      <div className="relative mt-3 h-36 sm:h-44" aria-hidden>
-        <div className="absolute inset-y-0 left-[62%] w-px bg-accent shadow-[0_0_14px_var(--color-accent)]" />
+      <div className="relative mt-4 h-44 overflow-x-clip sm:h-56" aria-hidden>
         {REQUESTS.map((request, i) => (
           <div
             key={i}
-            className="absolute inset-x-0 h-px bg-line"
+            className="absolute inset-x-0 h-px bg-white/[0.07]"
             style={{ top: `${((i + 0.5) / REQUESTS.length) * 100}%` }}
           >
             <span
@@ -87,16 +88,17 @@ export function WafStream() {
             />
           </div>
         ))}
+        <div className="waf-bar absolute inset-y-0 left-[62%]" />
       </div>
 
-      <div className="mt-4 flex justify-between" aria-hidden>
+      <div className="mt-6 flex justify-between border-t border-line pt-4" aria-hidden>
         <span className="flex items-center gap-2">
-          <span className="size-1.5 rounded-full bg-danger" />
-          attack, blocked
+          <span className="size-1.5 rounded-full bg-danger shadow-[0_0_8px_var(--color-danger)]" />
+          Attack, blocked
         </span>
         <span className="flex items-center gap-2">
           <span className="size-1.5 rounded-full bg-paper" />
-          benign, passed
+          Benign, passed
         </span>
       </div>
 

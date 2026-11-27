@@ -32,8 +32,8 @@ export function Chapter({
           <p className="label">
             <span className={toneText[tone]}>{index}</span> / 03
           </p>
-          <h2 className="mt-4 text-[clamp(4rem,10.5vw,10.5rem)] leading-[0.9] font-medium tracking-[-0.05em]">
-            {word}
+          <h2 className="mt-4 text-[clamp(4rem,10.5vw,10.5rem)] leading-[0.88] font-medium tracking-[-0.055em]">
+            <span className="sheen">{word}</span>
             <span className={toneText[tone]}>.</span>
           </h2>
           <p className="mt-5 text-lg text-paper/70 sm:text-xl">{line}</p>

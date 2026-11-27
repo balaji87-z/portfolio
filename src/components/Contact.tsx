@@ -17,7 +17,7 @@ export function Contact() {
 
         <h2
           data-anim="reveal"
-          className="mt-6 text-[clamp(3rem,9vw,8.5rem)] leading-[0.92] font-medium tracking-[-0.05em]"
+          className="sheen mt-6 text-[clamp(3rem,9vw,8.5rem)] leading-[0.92] font-medium tracking-[-0.05em]"
         >
           {contact.lines.map((line) => (
             <span key={line} className="block">
@@ -26,8 +26,11 @@ export function Contact() {
           ))}
         </h2>
 
-        <a data-anim="reveal" href={cta.href} className="btn btn-primary mt-10 sm:text-sm">
-          {cta.label} <span aria-hidden>↗</span>
+        <a data-anim="reveal" href={cta.href} className="btn btn-primary mt-10">
+          {cta.label}
+          <span className="btn-icon" aria-hidden>
+            ↗
+          </span>
         </a>
       </div>
 

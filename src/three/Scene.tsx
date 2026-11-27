@@ -7,7 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { pointerState, scrollState } from '../lib/store'
 
-const INK = '#050806'
+const INK = '#060807'
 /** How far the camera appears to fly through the field over the whole page. */
 const TRAVEL = 20
 
@@ -16,7 +16,7 @@ type Pose = {
   scale: number
   /** 0 is a sealed shell, 1 is fully shattered. */
   shatter: number
-  /** Colour of the glowing edges. */
+  /** Colour of the light inside the shell, which shows along the seams. */
   color: string
   /** Overall brightness on wide screens. Lower it where copy sits directly on top of the shell. */
   glow: number
@@ -24,7 +24,7 @@ type Pose = {
   narrowGlow: number
 }
 
-const GREEN = '#3dff7a'
+const GREEN = '#52f59b'
 const RED = '#ff4d5e'
 const AMBER = '#ffb547'
 
@@ -33,18 +33,18 @@ const AMBER = '#ffb547'
 // neighbours as you scroll.
 const POSES: Pose[] = [
   // Hero: sealed.
-  { position: [2.25, 0, 0], scale: 1.5, shatter: 0, color: GREEN, glow: 1, narrowGlow: 0.85 },
+  { position: [2.4, 0, 0], scale: 1.6, shatter: 0, color: GREEN, glow: 1, narrowGlow: 0.9 },
   // Break: blown apart, then it leaves over the top as the project scrolls in.
   { position: [2.35, 0.5, -0.2], scale: 1.05, shatter: 1, color: RED, glow: 1.25, narrowGlow: 1 },
   { position: [2.6, 4.8, -0.6], scale: 0.9, shatter: 0.9, color: RED, glow: 0.7, narrowGlow: 0.14 },
   // Build: comes back half-assembled and keeps closing up beside the stack list.
   { position: [2.4, 0.5, -0.2], scale: 1.0, shatter: 0.5, color: AMBER, glow: 1, narrowGlow: 0.85 },
-  { position: [2.75, 0.1, -0.4], scale: 1.15, shatter: 0.2, color: AMBER, glow: 1, narrowGlow: 0.14 },
+  { position: [3.0, 0.1, -0.4], scale: 1.1, shatter: 0.2, color: AMBER, glow: 1, narrowGlow: 0.14 },
   // Secure: sealed again.
   { position: [2.35, 0.55, -0.2], scale: 1.25, shatter: 0, color: GREEN, glow: 1, narrowGlow: 0.85 },
   { position: [2.6, 4.8, -0.6], scale: 0.9, shatter: 0, color: GREEN, glow: 0.7, narrowGlow: 0.14 },
   // Contact: large and dim behind the headline.
-  { position: [0, 0.1, -2.2], scale: 1.75, shatter: 0, color: GREEN, glow: 0.16, narrowGlow: 0.1 },
+  { position: [0, 0.1, -2.2], scale: 1.75, shatter: 0, color: GREEN, glow: 0.09, narrowGlow: 0.07 },
 ]
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
@@ -60,7 +60,9 @@ function seeded(seed: number) {
   }
 }
 
-const SHELL_VERTEX = /* glsl */ `
+// The shell is a standard physically-based material, so it picks up the studio lighting. These
+// pieces are spliced into its shaders to move each panel on its own and to light the seams.
+const PANEL_VERTEX_HEAD = /* glsl */ `
   uniform float uShatter;
   uniform float uTime;
   uniform vec3 uRayOrigin;
@@ -70,12 +72,9 @@ const SHELL_VERTEX = /* glsl */ `
   attribute vec3 aBary;
   attribute float aRand;
   varying vec3 vBary;
-  varying vec3 vNormal;
-  varying vec3 vView;
-  varying float vRand;
   varying float vLift;
 
-  mat3 rotation(vec3 axis, float angle) {
+  mat3 panelRotation(vec3 axis, float angle) {
     float s = sin(angle);
     float c = cos(angle);
     float t = 1.0 - c;
@@ -85,66 +84,95 @@ const SHELL_VERTEX = /* glsl */ `
       t * axis.x * axis.z + s * axis.y, t * axis.y * axis.z - s * axis.x, t * axis.z * axis.z + c
     );
   }
-
-  void main() {
-    vec3 outward = normalize(aCenter);
-
-    // Each panel shrinks toward its own centre (leaving seams), then tumbles and drifts outward.
-    float seam = 0.06 + 0.02 * sin(uTime * 0.8 + aRand * 6.2832);
-    vec3 local = (position - aCenter) * (1.0 - seam - uShatter * 0.2);
-
-    vec3 axis = normalize(vec3(aRand - 0.5, fract(aRand * 7.13) - 0.5, fract(aRand * 13.7) - 0.5) + 0.001);
-    mat3 spin = rotation(axis, uShatter * (aRand - 0.5) * 7.0);
-    float drift = uShatter * (0.3 + aRand * 1.15 + 0.1 * sin(uTime * 0.6 + aRand * 40.0));
-
-    // Panels facing the pointer lift off the surface. The ray arrives in this mesh's own space.
-    vec3 toCenter = aCenter - uRayOrigin;
-    float away = length(toCenter - uRayDir * dot(toCenter, uRayDir));
-    float facing = step(dot(outward, uRayDir), 0.0);
-    vLift = smoothstep(0.5, 0.0, away) * facing * uHover * (1.0 - min(uShatter, 1.0) * 0.85);
-    drift += vLift * 0.22;
-
-    vec4 mv = modelViewMatrix * vec4(aCenter + outward * drift + spin * local, 1.0);
-    vNormal = normalize(normalMatrix * (spin * outward));
-    vView = normalize(-mv.xyz);
-    vBary = aBary;
-    vRand = aRand;
-    gl_Position = projectionMatrix * mv;
-  }
 `
 
-const SHELL_FRAGMENT = /* glsl */ `
+const PANEL_VERTEX_NORMAL = /* glsl */ `
+  vec3 panelOut = normalize(aCenter);
+
+  // Each panel shrinks toward its own centre (leaving seams), then tumbles and drifts outward.
+  float panelSeam = 0.035 + 0.012 * sin(uTime * 0.8 + aRand * 6.2832);
+  vec3 panelLocal = (position - aCenter) * (1.0 - panelSeam - uShatter * 0.2);
+
+  vec3 panelAxis = normalize(vec3(aRand - 0.5, fract(aRand * 7.13) - 0.5, fract(aRand * 13.7) - 0.5) + 0.001);
+  mat3 panelSpin = panelRotation(panelAxis, uShatter * (aRand - 0.5) * 7.0);
+  float panelDrift = uShatter * (0.3 + aRand * 1.15 + 0.1 * sin(uTime * 0.6 + aRand * 40.0));
+
+  // Panels facing the pointer lift off the surface. The ray arrives in this mesh's own space.
+  vec3 toCenter = aCenter - uRayOrigin;
+  float away = length(toCenter - uRayDir * dot(toCenter, uRayDir));
+  float facing = step(dot(panelOut, uRayDir), 0.0);
+  vLift = smoothstep(0.5, 0.0, away) * facing * uHover * (1.0 - min(uShatter, 1.0) * 0.85);
+  panelDrift += vLift * 0.2;
+
+  vBary = aBary;
+  vec3 objectNormal = panelSpin * normal;
+`
+
+const PANEL_VERTEX_POSITION = /* glsl */ `
+  vec3 transformed = aCenter + panelOut * panelDrift + panelSpin * panelLocal;
+`
+
+const PANEL_FRAGMENT_HEAD = /* glsl */ `
   uniform vec3 uEdge;
-  uniform vec3 uFace;
-  uniform float uTime;
   uniform float uGlow;
   varying vec3 vBary;
-  varying vec3 vNormal;
-  varying vec3 vView;
-  varying float vRand;
   varying float vLift;
-
-  void main() {
-    vec3 n = normalize(vNormal);
-    if (!gl_FrontFacing) n = -n;
-
-    // Distance to the nearest triangle edge, in screen pixels, for a crisp outline at any size.
-    vec3 width = fwidth(vBary);
-    vec3 near = smoothstep(vec3(0.0), width * 1.5, vBary);
-    float edge = 1.0 - min(min(near.x, near.y), near.z);
-
-    float rim = pow(1.0 - abs(dot(n, vView)), 2.5);
-    float light = max(dot(n, normalize(vec3(-0.4, 0.7, 0.6))), 0.0);
-    // A few panels light up and change every couple of seconds, like status cells.
-    float lit = step(0.92, fract(vRand * 91.7 + floor(uTime * 0.5 + vRand * 10.0) * 0.37));
-
-    vec3 face = uFace * (0.5 + 1.4 * light) + uEdge * (rim * 0.3 + lit * 0.4 + vLift * 0.22);
-    gl_FragColor = vec4(mix(face, uEdge * 1.5, edge) * uGlow, 1.0);
-
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }
 `
+
+const PANEL_FRAGMENT_EMISSIVE = /* glsl */ `
+  // Distance to the nearest triangle edge, in screen pixels, so the lit bevel stays crisp at any size.
+  vec3 edgeWidth = fwidth(vBary);
+  vec3 edgeNear = smoothstep(vec3(0.0), edgeWidth * 1.3, vBary);
+  float edgeLine = 1.0 - min(min(edgeNear.x, edgeNear.y), edgeNear.z);
+  totalEmissiveRadiance += uEdge * uGlow * (edgeLine * 1.5 + vLift * 0.05);
+`
+
+type ShellUniforms = {
+  uShatter: { value: number }
+  uTime: { value: number }
+  uGlow: { value: number }
+  uEdge: { value: THREE.Color }
+  uRayOrigin: { value: THREE.Vector3 }
+  uRayDir: { value: THREE.Vector3 }
+  uHover: { value: number }
+}
+
+function shellMaterial(shatter: number) {
+  const uniforms: ShellUniforms = {
+    uShatter: { value: shatter },
+    uTime: { value: 0 },
+    uGlow: { value: POSES[0].glow },
+    uEdge: { value: new THREE.Color(POSES[0].color) },
+    uRayOrigin: { value: new THREE.Vector3(0, 0, 10) },
+    uRayDir: { value: new THREE.Vector3(0, 0, -1) },
+    uHover: { value: 0 },
+  }
+
+  // Dark polished metal under a clear coat: mostly black, with sharp reflections of the studio lights.
+  const material = new THREE.MeshPhysicalMaterial({
+    color: '#3a403d',
+    metalness: 1,
+    roughness: 0.2,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+    side: THREE.DoubleSide,
+  })
+  material.userData.uniforms = uniforms
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${PANEL_VERTEX_HEAD}`)
+      .replace('#include <beginnormal_vertex>', PANEL_VERTEX_NORMAL)
+      .replace('#include <begin_vertex>', PANEL_VERTEX_POSITION)
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${PANEL_FRAGMENT_HEAD}`)
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>\n${PANEL_FRAGMENT_EMISSIVE}`,
+      )
+  }
+  return material
+}
 
 /** A sphere of separate triangular panels, each knowing its own centre so it can move on its own. */
 function shellGeometry() {
@@ -176,16 +204,33 @@ function shellGeometry() {
   geometry.setAttribute('aCenter', new THREE.BufferAttribute(centers, 3))
   geometry.setAttribute('aBary', new THREE.BufferAttribute(bary, 3))
   geometry.setAttribute('aRand', new THREE.BufferAttribute(rand, 1))
+  // Without shared vertices this gives every panel one flat normal, so each reflects as a facet.
+  geometry.computeVertexNormals()
   return geometry
+}
+
+/** A soft round falloff, used as the halo around the core. */
+function haloTexture() {
+  const size = 128
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const context = canvas.getContext('2d')!
+  const gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+  gradient.addColorStop(0, 'rgba(255,255,255,1)')
+  gradient.addColorStop(0.25, 'rgba(255,255,255,0.35)')
+  gradient.addColorStop(1, 'rgba(255,255,255,0)')
+  context.fillStyle = gradient
+  context.fillRect(0, 0, size, size)
+  return new THREE.CanvasTexture(canvas)
 }
 
 function Shell() {
   const group = useRef<THREE.Group>(null!)
-  const shell = useRef<THREE.Mesh>(null!)
-  const core = useRef<THREE.Mesh>(null!)
+  const shell = useRef<THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>>(null!)
   const rings = useRef<THREE.Group>(null!)
-  const material = useRef<THREE.ShaderMaterial>(null!)
+  const light = useRef<THREE.PointLight>(null!)
   const coreMaterial = useRef<THREE.MeshBasicMaterial>(null!)
+  const haloMaterial = useRef<THREE.SpriteMaterial>(null!)
   const ringMaterials = useRef<THREE.MeshBasicMaterial[]>([])
 
   const geometry = useMemo(() => shellGeometry(), [])
@@ -195,19 +240,12 @@ function Shell() {
     () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1.15),
     [],
   )
-  const uniforms = useMemo(
-    () => ({
-      uShatter: { value: POSES[0].shatter + intro },
-      uTime: { value: 0 },
-      uGlow: { value: POSES[0].glow },
-      uEdge: { value: new THREE.Color(POSES[0].color) },
-      uFace: { value: new THREE.Color('#06140c') },
-      uRayOrigin: { value: new THREE.Vector3(0, 0, 10) },
-      uRayDir: { value: new THREE.Vector3(0, 0, -1) },
-      uHover: { value: 0 },
-    }),
-    [intro],
-  )
+  const material = useMemo(() => shellMaterial(POSES[0].shatter + intro), [intro])
+  useEffect(() => () => material.dispose(), [material])
+  useEffect(() => () => geometry.dispose(), [geometry])
+  const halo = useMemo(() => haloTexture(), [])
+  useEffect(() => () => halo.dispose(), [halo])
+
   const scratchRef = useRef({
     color: new THREE.Color(),
     lastY: 0,
@@ -249,12 +287,10 @@ function Shell() {
     g.rotation.y += dt * (0.16 + scratch.speed * 2)
     g.rotation.x = THREE.MathUtils.damp(g.rotation.x, pointerState.y * -0.25, 3, dt)
     g.rotation.z = THREE.MathUtils.damp(g.rotation.z, pointerState.x * -0.12, 3, dt)
-    core.current.rotation.y -= dt * 0.5
-    core.current.rotation.x += dt * 0.2
     rings.current.rotation.z += dt * 0.1
     rings.current.rotation.x += dt * 0.06
 
-    const u = material.current.uniforms
+    const u = shell.current.material.userData.uniforms as ShellUniforms
     const glow = narrow
       ? THREE.MathUtils.lerp(a.narrowGlow, b.narrowGlow, t)
       : THREE.MathUtils.lerp(a.glow, b.glow, t)
@@ -271,37 +307,46 @@ function Shell() {
     scratch.raycaster.setFromCamera(scratch.ndc.set(pointerState.x, pointerState.y), state.camera)
     scratch.inverse.copy(shell.current.matrixWorld).invert()
     scratch.ray.copy(scratch.raycaster.ray).applyMatrix4(scratch.inverse)
-    ;(u.uRayOrigin.value as THREE.Vector3).lerp(scratch.ray.origin, 1 - Math.exp(-10 * dt))
-    ;(u.uRayDir.value as THREE.Vector3).lerp(scratch.ray.direction, 1 - Math.exp(-10 * dt)).normalize()
+    u.uRayOrigin.value.lerp(scratch.ray.origin, 1 - Math.exp(-10 * dt))
+    u.uRayDir.value.lerp(scratch.ray.direction, 1 - Math.exp(-10 * dt)).normalize()
     u.uHover.value = THREE.MathUtils.damp(u.uHover.value, pointerState.active ? 1 : 0, 4, dt)
 
-    const edge = u.uEdge.value as THREE.Color
+    const edge = u.uEdge.value
     edge.lerp(scratch.color.lerpColors(colors[i], colors[i + 1], t), 1 - Math.exp(-4 * dt))
-    coreMaterial.current.color.copy(edge)
-    coreMaterial.current.opacity = 0.75 * u.uGlow.value
+
+    // The same brightness dims the reflections, the seams, the core and its light together.
+    const brightness = u.uGlow.value
+    state.scene.environmentIntensity = brightness
+    coreMaterial.current.color.copy(edge).multiplyScalar(1.5 * brightness)
+    haloMaterial.current.color.copy(edge)
+    haloMaterial.current.opacity = 0.55 * brightness
+    light.current.color.copy(edge)
+    light.current.intensity = 8 * brightness
     ringMaterials.current.forEach((ring, n) => {
-      ring.color.copy(edge)
-      ring.opacity = (n === 0 ? 0.5 : 0.25) * u.uGlow.value
+      ring.opacity = (n === 0 ? 0.32 : 0.16) * brightness
     })
   })
 
   return (
     <group ref={group} position={POSES[0].position} scale={POSES[0].scale}>
-      <mesh ref={shell} geometry={geometry}>
-        <shaderMaterial
-          ref={material}
-          uniforms={uniforms}
-          vertexShader={SHELL_VERTEX}
-          fragmentShader={SHELL_FRAGMENT}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
+      <mesh ref={shell} geometry={geometry} material={material} />
 
-      {/* What the shell protects; visible through the seams and once it breaks open. */}
-      <mesh ref={core}>
-        <icosahedronGeometry args={[0.42, 1]} />
-        <meshBasicMaterial ref={coreMaterial} wireframe transparent color={POSES[0].color} />
+      {/* What the shell protects: a light that leaks through the seams and floods out when it breaks open. */}
+      <mesh>
+        <sphereGeometry args={[0.13, 32, 32]} />
+        <meshBasicMaterial ref={coreMaterial} color={POSES[0].color} />
       </mesh>
+      <sprite scale={1.5}>
+        <spriteMaterial
+          ref={haloMaterial}
+          map={halo}
+          color={POSES[0].color}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </sprite>
+      <pointLight ref={light} color={POSES[0].color} intensity={8} decay={2} />
 
       <group ref={rings}>
         {[
@@ -315,60 +360,11 @@ function Shell() {
                 if (m) ringMaterials.current[n] = m
               }}
               transparent
-              color={POSES[0].color}
+              color="#dfe8e2"
             />
           </mesh>
         ))}
       </group>
-    </group>
-  )
-}
-
-type Drifter = {
-  kind: number
-  position: [number, number, number]
-  rotation: [number, number, number]
-  scale: number
-  spin: [number, number]
-}
-
-/** Sparse wireframe solids the camera passes on the way down the page. */
-function Drifters() {
-  const group = useRef<THREE.Group>(null!)
-
-  const drifters = useMemo<Drifter[]>(() => {
-    const rand = seeded(7)
-    return Array.from({ length: 8 }, (_, i) => {
-      // Alternate sides and keep the centre lane clear so they never sit behind the copy for long.
-      const side = i % 2 === 0 ? 1 : -1
-      return {
-        kind: i % 3,
-        position: [side * (5.2 + rand() * 4), (rand() - 0.5) * 6.5, -6 - i * 4 - rand()],
-        rotation: [rand() * Math.PI, rand() * Math.PI, rand() * Math.PI],
-        scale: 0.35 + rand() * 0.6,
-        spin: [(rand() - 0.5) * 0.5, (rand() - 0.5) * 0.5],
-      }
-    })
-  }, [])
-
-  useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.1)
-    group.current.children.forEach((child, i) => {
-      child.rotation.x += drifters[i].spin[0] * dt
-      child.rotation.y += drifters[i].spin[1] * dt
-    })
-  })
-
-  return (
-    <group ref={group}>
-      {drifters.map((d, i) => (
-        <mesh key={i} position={d.position} rotation={d.rotation} scale={d.scale}>
-          {d.kind === 0 && <octahedronGeometry args={[0.75, 0]} />}
-          {d.kind === 1 && <icosahedronGeometry args={[0.7, 0]} />}
-          {d.kind === 2 && <tetrahedronGeometry args={[0.8, 0]} />}
-          <meshBasicMaterial color="#3dff7a" wireframe transparent opacity={0.12} />
-        </mesh>
-      ))}
     </group>
   )
 }
@@ -418,8 +414,8 @@ function Dust({ count }: { count: number }) {
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uSize: { value: 50 },
-      uColor: { value: new THREE.Color('#a8ffc8') },
+      uSize: { value: 38 },
+      uColor: { value: new THREE.Color('#aab8b0') },
     }),
     [],
   )
@@ -429,7 +425,7 @@ function Dust({ count }: { count: number }) {
   useFrame((state) => {
     const u = material.current.uniforms
     u.uTime.value = state.clock.elapsedTime
-    u.uSize.value = 50 * state.viewport.dpr
+    u.uSize.value = 38 * state.viewport.dpr
   })
 
   return (
@@ -472,13 +468,55 @@ function World({ dust }: { dust: number }) {
 
   return (
     <group ref={group}>
-      <Drifters />
       <Dust count={dust} />
     </group>
   )
 }
 
-/** Renders through a bloom pass, so bright edges and particles glow instead of sitting flat. */
+/** Studio lighting for the metal to reflect: a few bright panels in a dark room, baked once. */
+function Studio() {
+  const gl = useThree((state) => state.gl)
+
+  const environment = useMemo(() => {
+    const room = new THREE.Scene()
+    const plane = new THREE.PlaneGeometry(1, 1)
+    const materials: THREE.Material[] = []
+    const panel = (
+      intensity: number,
+      position: [number, number, number],
+      size: [number, number],
+      color = '#ffffff',
+    ) => {
+      const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
+      material.color.set(color).multiplyScalar(intensity)
+      materials.push(material)
+      const mesh = new THREE.Mesh(plane, material)
+      mesh.position.set(...position)
+      mesh.scale.set(size[0], size[1], 1)
+      mesh.lookAt(0, 0, 0)
+      room.add(mesh)
+    }
+
+    panel(3, [-5, 6, 5], [7, 5]) // key, high and to the left
+    panel(11, [7, 1, 3], [0.9, 9]) // tall strip, for a sharp streak on the right
+    panel(3, [1, -3, 8], [9, 1.2], '#dff5ea') // low strip in front
+    panel(2.5, [0, 3, -8], [12, 4], '#cfe3ff') // cool rim from behind
+    panel(0.25, [0, -7, 0], [14, 14]) // faint floor bounce
+
+    const pmrem = new THREE.PMREMGenerator(gl)
+    const target = pmrem.fromScene(room, 0.02)
+    pmrem.dispose()
+    plane.dispose()
+    materials.forEach((material) => material.dispose())
+    return target
+  }, [gl])
+
+  useEffect(() => () => environment.dispose(), [environment])
+
+  return <primitive object={environment.texture} attach="environment" />
+}
+
+/** Renders through a bloom pass, so the light in the seams and the hottest reflections glow. */
 function Effects() {
   const gl = useThree((state) => state.gl)
   const scene = useThree((state) => state.scene)
@@ -491,7 +529,7 @@ function Effects() {
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })
     const composer = new EffectComposer(gl, target)
     composer.addPass(new RenderPass(scene, camera))
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.5, 0.3))
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.6, 0.95))
     composer.addPass(new OutputPass())
     return composer
   }, [gl, scene, camera])
@@ -521,8 +559,9 @@ export default function Scene({ onReady }: { onReady?: () => void }) {
     >
       <color attach="background" args={[INK]} />
       <fog attach="fog" args={[INK, 9, 30]} />
+      <Studio />
       <Shell />
-      <World dust={small ? 700 : 1600} />
+      <World dust={small ? 260 : 620} />
       <Effects />
     </Canvas>
   )
