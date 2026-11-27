@@ -66,19 +66,6 @@ export function initAnimations(root: HTMLElement) {
             scrollTrigger: { trigger: el, start: 'top 86%', once: true },
           })
           break
-
-        case 'words':
-          gsap.fromTo(
-            el.querySelectorAll('[data-word]'),
-            { opacity: 0.14 },
-            {
-              opacity: 1,
-              ease: 'none',
-              stagger: 0.05,
-              scrollTrigger: { trigger: el, start: 'top 82%', end: 'bottom 48%', scrub: true },
-            },
-          )
-          break
       }
     })
   })

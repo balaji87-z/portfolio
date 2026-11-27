@@ -1,30 +1,31 @@
-import { Environment, Lightformer, MeshDistortMaterial } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { type ComponentRef, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { pointerState, scrollState } from '../lib/store'
 
-const INK = '#07070a'
+const INK = '#050806'
 /** How far the camera appears to fly through the field over the whole page. */
 const TRAVEL = 20
 
 type Pose = {
   position: [number, number, number]
   scale: number
-  distort: number
+  /** 0 is a sealed shell, 1 is fully shattered. */
+  shatter: number
+  /** Colour of the glowing edges. */
   color: string
-  /** Strength of the environment reflections. Lower it where copy sits directly on top of the blob. */
-  shine: number
+  /** Overall brightness. Lower it where copy sits directly on top of the shell. */
+  glow: number
 }
 
-// One pose per page section, in order. The blob eases between neighbours as you scroll.
+// One pose per page section, in order: hero, Break, Build, Secure, contact.
+// The shell eases between neighbours as you scroll.
 const POSES: Pose[] = [
-  { position: [2.15, 0.05, 0], scale: 1.5, distort: 0.36, color: '#8f7dff', shine: 1.3 },
-  { position: [-2.7, -0.2, -1.2], scale: 1.15, distort: 0.55, color: '#4cc9f0', shine: 1.3 },
-  { position: [1.9, 2.2, -5], scale: 0.8, distort: 0.28, color: '#ff8a5b', shine: 1.3 },
-  { position: [2.9, 0.2, -1.5], scale: 1.1, distort: 0.6, color: '#5eeab5', shine: 1.3 },
-  { position: [-3.0, 0.5, -2.5], scale: 0.95, distort: 0.32, color: '#f5c66b', shine: 1.3 },
-  { position: [0, 0.1, -2.2], scale: 1.9, distort: 0.46, color: '#8f7dff', shine: 0.2 },
+  { position: [2.25, 0.0, 0], scale: 1.5, shatter: 0, color: '#3dff7a', glow: 1 },
+  { position: [2.7, 1.2, -0.6], scale: 0.78, shatter: 1, color: '#ff4d5e', glow: 1 },
+  { position: [2.7, 0.15, -0.6], scale: 1.15, shatter: 0.38, color: '#ffb547', glow: 1 },
+  { position: [2.7, 1.25, -0.6], scale: 0.8, shatter: 0, color: '#3dff7a', glow: 1 },
+  { position: [0, 0.1, -2.2], scale: 1.75, shatter: 0, color: '#3dff7a', glow: 0.2 },
 ]
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
@@ -40,11 +41,133 @@ function seeded(seed: number) {
   }
 }
 
-function Blob() {
+const SHELL_VERTEX = /* glsl */ `
+  uniform float uShatter;
+  uniform float uTime;
+  attribute vec3 aCenter;
+  attribute vec3 aBary;
+  attribute float aRand;
+  varying vec3 vBary;
+  varying vec3 vNormal;
+  varying vec3 vView;
+  varying float vRand;
+
+  mat3 rotation(vec3 axis, float angle) {
+    float s = sin(angle);
+    float c = cos(angle);
+    float t = 1.0 - c;
+    return mat3(
+      t * axis.x * axis.x + c,          t * axis.x * axis.y + s * axis.z, t * axis.x * axis.z - s * axis.y,
+      t * axis.x * axis.y - s * axis.z, t * axis.y * axis.y + c,          t * axis.y * axis.z + s * axis.x,
+      t * axis.x * axis.z + s * axis.y, t * axis.y * axis.z - s * axis.x, t * axis.z * axis.z + c
+    );
+  }
+
+  void main() {
+    vec3 outward = normalize(aCenter);
+
+    // Each panel shrinks toward its own centre (leaving seams), then tumbles and drifts outward.
+    float seam = 0.06 + 0.02 * sin(uTime * 0.8 + aRand * 6.2832);
+    vec3 local = (position - aCenter) * (1.0 - seam - uShatter * 0.2);
+
+    vec3 axis = normalize(vec3(aRand - 0.5, fract(aRand * 7.13) - 0.5, fract(aRand * 13.7) - 0.5) + 0.001);
+    mat3 spin = rotation(axis, uShatter * (aRand - 0.5) * 7.0);
+    float drift = uShatter * (0.35 + aRand * 1.35 + 0.1 * sin(uTime * 0.6 + aRand * 40.0));
+
+    vec4 mv = modelViewMatrix * vec4(aCenter + outward * drift + spin * local, 1.0);
+    vNormal = normalize(normalMatrix * (spin * outward));
+    vView = normalize(-mv.xyz);
+    vBary = aBary;
+    vRand = aRand;
+    gl_Position = projectionMatrix * mv;
+  }
+`
+
+const SHELL_FRAGMENT = /* glsl */ `
+  uniform vec3 uEdge;
+  uniform vec3 uFace;
+  uniform float uTime;
+  uniform float uGlow;
+  varying vec3 vBary;
+  varying vec3 vNormal;
+  varying vec3 vView;
+  varying float vRand;
+
+  void main() {
+    vec3 n = normalize(vNormal);
+    if (!gl_FrontFacing) n = -n;
+
+    // Distance to the nearest triangle edge, in screen pixels, for a crisp outline at any size.
+    vec3 width = fwidth(vBary);
+    vec3 near = smoothstep(vec3(0.0), width * 1.5, vBary);
+    float edge = 1.0 - min(min(near.x, near.y), near.z);
+
+    float rim = pow(1.0 - abs(dot(n, vView)), 2.5);
+    float light = max(dot(n, normalize(vec3(-0.4, 0.7, 0.6))), 0.0);
+    // A few panels light up and change every couple of seconds, like status cells.
+    float lit = step(0.92, fract(vRand * 91.7 + floor(uTime * 0.5 + vRand * 10.0) * 0.37));
+
+    vec3 face = uFace * (0.5 + 1.4 * light) + uEdge * (rim * 0.45 + lit * 0.4);
+    gl_FragColor = vec4(mix(face, uEdge * 1.5, edge) * uGlow, 1.0);
+
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`
+
+/** A sphere of separate triangular panels, each knowing its own centre so it can move on its own. */
+function shellGeometry() {
+  const geometry = new THREE.IcosahedronGeometry(1, 2)
+  const position = geometry.getAttribute('position')
+  const faces = position.count / 3
+  const centers = new Float32Array(position.count * 3)
+  const bary = new Float32Array(position.count * 3)
+  const rand = new Float32Array(position.count)
+  const random = seeded(11)
+  const a = new THREE.Vector3()
+
+  for (let f = 0; f < faces; f++) {
+    a.set(0, 0, 0)
+    for (let v = 0; v < 3; v++) {
+      a.x += position.getX(f * 3 + v) / 3
+      a.y += position.getY(f * 3 + v) / 3
+      a.z += position.getZ(f * 3 + v) / 3
+    }
+    const r = random()
+    for (let v = 0; v < 3; v++) {
+      const i = f * 3 + v
+      centers.set([a.x, a.y, a.z], i * 3)
+      bary[i * 3 + v] = 1
+      rand[i] = r
+    }
+  }
+
+  geometry.setAttribute('aCenter', new THREE.BufferAttribute(centers, 3))
+  geometry.setAttribute('aBary', new THREE.BufferAttribute(bary, 3))
+  geometry.setAttribute('aRand', new THREE.BufferAttribute(rand, 1))
+  return geometry
+}
+
+function Shell() {
   const group = useRef<THREE.Group>(null!)
+  const core = useRef<THREE.Mesh>(null!)
   const rings = useRef<THREE.Group>(null!)
-  const material = useRef<ComponentRef<typeof MeshDistortMaterial>>(null!)
+  const material = useRef<THREE.ShaderMaterial>(null!)
+  const coreMaterial = useRef<THREE.MeshBasicMaterial>(null!)
+  const ringMaterials = useRef<THREE.MeshBasicMaterial[]>([])
+
+  const geometry = useMemo(() => shellGeometry(), [])
   const colors = useMemo(() => POSES.map((p) => new THREE.Color(p.color)), [])
+  const uniforms = useMemo(
+    () => ({
+      uShatter: { value: POSES[0].shatter },
+      uTime: { value: 0 },
+      uGlow: { value: POSES[0].glow },
+      uEdge: { value: new THREE.Color(POSES[0].color) },
+      uFace: { value: new THREE.Color('#06140c') },
+    }),
+    [],
+  )
   const scratchRef = useRef({ color: new THREE.Color(), lastY: 0, speed: 0 })
 
   useFrame((state, delta) => {
@@ -56,14 +179,15 @@ function Blob() {
     const a = POSES[i]
     const b = POSES[i + 1]
 
-    // On portrait screens there is no room beside the text: keep the blob centred, smaller and further back.
+    // On portrait screens there is no room beside the text: park the shell near the top, smaller and further back.
     const narrow = state.size.width < state.size.height
-    const spread = narrow ? 0.28 : Math.min(1, state.viewport.width / 9.5)
-    const size = narrow ? 0.72 : 1
+    const spread = narrow ? 0.25 : Math.min(1, state.viewport.width / 9.5)
     const x = THREE.MathUtils.lerp(a.position[0], b.position[0], t) * spread
-    const y = THREE.MathUtils.lerp(a.position[1], b.position[1], t) + (narrow ? 0.9 : 0)
+    const y = narrow ? 1.75 : THREE.MathUtils.lerp(a.position[1], b.position[1], t)
     const z = THREE.MathUtils.lerp(a.position[2], b.position[2], t) - (narrow ? 1.5 : 0)
-    const scale = THREE.MathUtils.lerp(a.scale, b.scale, t) * size
+    const scale = narrow
+      ? THREE.MathUtils.lerp(0.62, 0.5, Math.min(stage, 1))
+      : THREE.MathUtils.lerp(a.scale, b.scale, t)
 
     const g = group.current
     g.position.x = THREE.MathUtils.damp(g.position.x, x, 4, dt)
@@ -71,80 +195,101 @@ function Blob() {
     g.position.z = THREE.MathUtils.damp(g.position.z, z, 4, dt)
     g.scale.setScalar(THREE.MathUtils.damp(g.scale.x, scale, 4, dt))
 
-    // Scrolling fast spins and agitates the blob, then it settles.
+    // Scrolling fast spins the shell and loosens its panels, then it settles.
     const velocity = Math.abs(scrollState.y - scratch.lastY) / Math.max(dt, 1e-3)
     scratch.lastY = scrollState.y
     scratch.speed = THREE.MathUtils.damp(scratch.speed, Math.min(velocity / 2500, 1), 5, dt)
 
-    g.rotation.y += dt * (0.18 + scratch.speed * 2.2)
+    g.rotation.y += dt * (0.16 + scratch.speed * 2)
     g.rotation.x = THREE.MathUtils.damp(g.rotation.x, pointerState.y * -0.25, 3, dt)
     g.rotation.z = THREE.MathUtils.damp(g.rotation.z, pointerState.x * -0.12, 3, dt)
-    rings.current.rotation.z += dt * 0.12
-    rings.current.rotation.x += dt * 0.07
+    core.current.rotation.y -= dt * 0.5
+    core.current.rotation.x += dt * 0.2
+    rings.current.rotation.z += dt * 0.1
+    rings.current.rotation.x += dt * 0.06
 
-    const m = material.current
-    m.distort = THREE.MathUtils.lerp(a.distort, b.distort, t) + scratch.speed * 0.25
-    state.scene.environmentIntensity = THREE.MathUtils.lerp(a.shine, b.shine, t)
-    m.color.lerp(scratch.color.lerpColors(colors[i], colors[i + 1], t), 1 - Math.exp(-4 * dt))
+    const u = material.current.uniforms
+    // Past the hero on portrait screens the shell sits behind copy, so it dims and breaks apart less.
+    const behindCopy = narrow ? THREE.MathUtils.lerp(0.8, 0.22, Math.min(stage, 1)) : 1
+    const glow = THREE.MathUtils.lerp(a.glow, b.glow, t) * behindCopy
+    const shatter =
+      THREE.MathUtils.lerp(a.shatter, b.shatter, t) * (narrow ? 0.55 : 1) + scratch.speed * 0.12
+    u.uTime.value = state.clock.elapsedTime
+    u.uShatter.value = THREE.MathUtils.damp(u.uShatter.value, shatter, 5, dt)
+    u.uGlow.value = THREE.MathUtils.damp(u.uGlow.value, glow, 4, dt)
+
+    const edge = u.uEdge.value as THREE.Color
+    edge.lerp(scratch.color.lerpColors(colors[i], colors[i + 1], t), 1 - Math.exp(-4 * dt))
+    coreMaterial.current.color.copy(edge)
+    coreMaterial.current.opacity = 0.75 * u.uGlow.value
+    ringMaterials.current.forEach((ring, n) => {
+      ring.color.copy(edge)
+      ring.opacity = (n === 0 ? 0.5 : 0.25) * u.uGlow.value
+    })
   })
 
   return (
     <group ref={group} position={POSES[0].position} scale={POSES[0].scale}>
-      <mesh>
-        <icosahedronGeometry args={[1, 32]} />
-        <MeshDistortMaterial
+      <mesh geometry={geometry}>
+        <shaderMaterial
           ref={material}
-          color={POSES[0].color}
-          speed={1.5}
-          distort={POSES[0].distort}
-          metalness={0.9}
-          roughness={0.14}
-          clearcoat={1}
-          clearcoatRoughness={0.12}
-          iridescence={1}
-          iridescenceIOR={1.7}
-          iridescenceThicknessMinimum={120}
-          iridescenceThicknessMaximum={760}
+          uniforms={uniforms}
+          vertexShader={SHELL_VERTEX}
+          fragmentShader={SHELL_FRAGMENT}
+          side={THREE.DoubleSide}
         />
       </mesh>
+
+      {/* What the shell protects; visible through the seams and once it breaks open. */}
+      <mesh ref={core}>
+        <icosahedronGeometry args={[0.42, 1]} />
+        <meshBasicMaterial ref={coreMaterial} wireframe transparent color={POSES[0].color} />
+      </mesh>
+
       <group ref={rings}>
-        <mesh rotation={[1.25, 0.2, 0]}>
-          <torusGeometry args={[1.62, 0.004, 8, 180]} />
-          <meshBasicMaterial color="#ffffff" transparent opacity={0.4} />
-        </mesh>
-        <mesh rotation={[0.5, 1.1, 0.4]}>
-          <torusGeometry args={[1.9, 0.003, 8, 180]} />
-          <meshBasicMaterial color="#ffffff" transparent opacity={0.2} />
-        </mesh>
+        {[
+          { radius: 1.62, tube: 0.004, rotation: [1.25, 0.2, 0] as const },
+          { radius: 1.9, tube: 0.003, rotation: [0.5, 1.1, 0.4] as const },
+        ].map((ring, n) => (
+          <mesh key={n} rotation={[...ring.rotation]}>
+            <torusGeometry args={[ring.radius, ring.tube, 8, 180]} />
+            <meshBasicMaterial
+              ref={(m) => {
+                if (m) ringMaterials.current[n] = m
+              }}
+              transparent
+              color={POSES[0].color}
+            />
+          </mesh>
+        ))}
       </group>
     </group>
   )
 }
 
-type Shard = {
+type Drifter = {
   kind: number
   position: [number, number, number]
   rotation: [number, number, number]
   scale: number
   spin: [number, number]
-  wire: boolean
 }
 
-function Shards() {
+/** Sparse wireframe solids the camera passes on the way down the page. */
+function Drifters() {
   const group = useRef<THREE.Group>(null!)
 
-  const shards = useMemo<Shard[]>(() => {
+  const drifters = useMemo<Drifter[]>(() => {
     const rand = seeded(7)
-    return Array.from({ length: 18 }, (_, i) => {
+    return Array.from({ length: 10 }, (_, i) => {
       // Alternate sides and keep the centre lane clear so they never sit behind the copy for long.
       const side = i % 2 === 0 ? 1 : -1
       return {
-        kind: i % 4,
-        position: [side * (3.2 + rand() * 4.2), (rand() - 0.5) * 6.5, -4 - i * 2.1 - rand()],
+        kind: i % 3,
+        position: [side * (4.6 + rand() * 4), (rand() - 0.5) * 6.5, -5 - i * 3.4 - rand()],
         rotation: [rand() * Math.PI, rand() * Math.PI, rand() * Math.PI],
-        scale: 0.45 + rand() * 0.75,
+        scale: 0.35 + rand() * 0.6,
         spin: [(rand() - 0.5) * 0.5, (rand() - 0.5) * 0.5],
-        wire: i % 4 === 2,
       }
     })
   }, [])
@@ -152,29 +297,19 @@ function Shards() {
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.1)
     group.current.children.forEach((child, i) => {
-      child.rotation.x += shards[i].spin[0] * dt
-      child.rotation.y += shards[i].spin[1] * dt
+      child.rotation.x += drifters[i].spin[0] * dt
+      child.rotation.y += drifters[i].spin[1] * dt
     })
   })
 
   return (
     <group ref={group}>
-      {shards.map((s, i) => (
-        <mesh key={i} position={s.position} rotation={s.rotation} scale={s.scale}>
-          {s.kind === 0 && <torusGeometry args={[0.6, 0.2, 32, 96]} />}
-          {s.kind === 1 && <octahedronGeometry args={[0.75, 0]} />}
-          {s.kind === 2 && <icosahedronGeometry args={[0.7, 0]} />}
-          {s.kind === 3 && <torusKnotGeometry args={[0.45, 0.15, 160, 24]} />}
-          {s.wire ? (
-            <meshBasicMaterial color="#9d8cff" wireframe transparent opacity={0.45} />
-          ) : (
-            <meshStandardMaterial
-              color="#16161d"
-              metalness={1}
-              roughness={0.22}
-              flatShading={s.kind === 1 || s.kind === 2}
-            />
-          )}
+      {drifters.map((d, i) => (
+        <mesh key={i} position={d.position} rotation={d.rotation} scale={d.scale}>
+          {d.kind === 0 && <octahedronGeometry args={[0.75, 0]} />}
+          {d.kind === 1 && <icosahedronGeometry args={[0.7, 0]} />}
+          {d.kind === 2 && <tetrahedronGeometry args={[0.8, 0]} />}
+          <meshBasicMaterial color="#3dff7a" wireframe transparent opacity={0.2} />
         </mesh>
       ))}
     </group>
@@ -226,8 +361,8 @@ function Dust({ count }: { count: number }) {
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uSize: { value: 60 },
-      uColor: { value: new THREE.Color('#cfc8ff') },
+      uSize: { value: 50 },
+      uColor: { value: new THREE.Color('#a8ffc8') },
     }),
     [],
   )
@@ -237,7 +372,7 @@ function Dust({ count }: { count: number }) {
   useFrame((state) => {
     const u = material.current.uniforms
     u.uTime.value = state.clock.elapsedTime
-    u.uSize.value = 60 * state.viewport.dpr
+    u.uSize.value = 50 * state.viewport.dpr
   })
 
   return (
@@ -259,7 +394,7 @@ function Dust({ count }: { count: number }) {
   )
 }
 
-/** Everything the camera flies past. Moving the world keeps the blob framed without extra maths. */
+/** Everything the camera flies past. Moving the world keeps the shell framed without extra maths. */
 function World({ dust }: { dust: number }) {
   const group = useRef<THREE.Group>(null!)
 
@@ -280,7 +415,7 @@ function World({ dust }: { dust: number }) {
 
   return (
     <group ref={group}>
-      <Shards />
+      <Drifters />
       <Dust count={dust} />
     </group>
   )
@@ -297,21 +432,8 @@ export default function Scene({ onReady }: { onReady?: () => void }) {
       onCreated={onReady}
     >
       <fog attach="fog" args={[INK, 9, 30]} />
-      <ambientLight intensity={0.25} />
-      <directionalLight position={[4, 6, 5]} intensity={1.4} />
-
-      {/* Studio lighting built from emissive panels, so nothing is fetched from a CDN. */}
-      <Environment resolution={256} frames={1}>
-        <color attach="background" args={['#050508']} />
-        <Lightformer form="rect" intensity={4} color="#ffffff" position={[0, 7, 2]} scale={[14, 4]} />
-        <Lightformer form="rect" intensity={7} color="#9d8cff" position={[-8, 1, 3]} scale={[2.5, 10]} />
-        <Lightformer form="rect" intensity={6} color="#4cc9f0" position={[8, -1, 3]} scale={[2.5, 10]} />
-        <Lightformer form="rect" intensity={3} color="#ff9a6b" position={[0, -7, 3]} scale={[12, 1.5]} />
-        <Lightformer form="rect" intensity={2} color="#ffffff" position={[5, 4, -7]} scale={[6, 3]} />
-      </Environment>
-
-      <Blob />
-      <World dust={small ? 900 : 2200} />
+      <Shell />
+      <World dust={small ? 700 : 1600} />
     </Canvas>
   )
 }

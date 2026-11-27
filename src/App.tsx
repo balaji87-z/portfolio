@@ -1,11 +1,11 @@
 import { Component, lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { About } from './components/About'
+import { Build } from './components/Build'
 import { Contact } from './components/Contact'
-import { Experience } from './components/Experience'
+import { LabChart, WafStream } from './components/Diagrams'
+import { Feature } from './components/Feature'
 import { Hero } from './components/Hero'
 import { Nav } from './components/Nav'
-import { Stack } from './components/Stack'
-import { Work } from './components/Work'
+import { breakSection, secureSection } from './content'
 import { initAnimations, initSmoothScroll } from './lib/motion'
 import { trackPage } from './lib/store'
 
@@ -58,10 +58,27 @@ export default function App() {
       <Nav />
       <main>
         <Hero />
-        <About />
-        <Work />
-        <Stack />
-        <Experience />
+        <Feature
+          id="break"
+          index="01"
+          word="Break"
+          tone="danger"
+          line={breakSection.line}
+          project={breakSection.project}
+        >
+          <LabChart />
+        </Feature>
+        <Build />
+        <Feature
+          id="secure"
+          index="03"
+          word="Secure"
+          tone="accent"
+          line={secureSection.line}
+          project={secureSection.project}
+        >
+          <WafStream />
+        </Feature>
         <Contact />
       </main>
     </div>
