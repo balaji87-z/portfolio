@@ -1,0 +1,163 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
+@import 'lenis/dist/lenis.css';
+
+@theme {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+
+  --color-ink: #07070a;
+  --color-paper: #ededf0;
+  --color-mute: #9a9aa8;
+  --color-line: rgb(255 255 255 / 0.1);
+  --color-accent: #9d8cff;
+
+  --animate-marquee: marquee 28s linear infinite;
+  --animate-pulse-dot: pulse-dot 2.4s ease-out infinite;
+
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes pulse-dot {
+    0% {
+      box-shadow: 0 0 0 0 rgb(74 222 128 / 0.55);
+    }
+    100% {
+      box-shadow: 0 0 0 10px rgb(74 222 128 / 0);
+    }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    color-scheme: dark;
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+}
+
+@layer components {
+  /* Soft colour wash behind the canvas; also what shows if WebGL is unavailable. */
+  .backdrop {
+    background:
+      radial-gradient(60% 50% at 78% 18%, rgb(124 108 255 / 0.16), transparent 70%),
+      radial-gradient(50% 45% at 12% 85%, rgb(34 211 238 / 0.09), transparent 70%), var(--color-ink);
+  }
+
+  .grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.07;
+    mix-blend-mode: overlay;
+  }
+
+  .accent {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    background: linear-gradient(100deg, #c9bfff 0%, #9d8cff 45%, #6fd6ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    /* Italic glyphs overhang their box; without this the gradient clips them. */
+    padding-inline: 0.06em;
+    margin-inline: -0.06em;
+  }
+
+  .label {
+    font-size: 0.75rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-mute);
+  }
+
+  .glass {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.025));
+    border: 1px solid var(--color-line);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+  }
+
+  .link-line {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .link-line:hover,
+  .link-line:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  .tilt {
+    transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .tilt[data-active='true'] {
+    transition-duration: 0.12s;
+  }
+  .tilt-glare {
+    background: radial-gradient(
+      520px circle at var(--gx, 50%) var(--gy, 50%),
+      rgb(255 255 255 / 0.14),
+      transparent 60%
+    );
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  .tilt[data-active='true'] .tilt-glare {
+    opacity: 1;
+  }
+
+  .cover {
+    background:
+      radial-gradient(120% 95% at 12% 8%, var(--a) 0%, transparent 58%),
+      radial-gradient(95% 85% at 92% 96%, var(--b) 0%, transparent 62%), #0c0c12;
+  }
+  .cover-grid {
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.09) 1px, transparent 1px);
+    background-size: 36px 36px;
+    mask-image: radial-gradient(90% 90% at 50% 50%, #000 20%, transparent 85%);
+  }
+
+  .outline-text {
+    color: transparent;
+    -webkit-text-stroke: 1px rgb(255 255 255 / 0.28);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-pulse-dot {
+    animation: none;
+  }
+  .tilt {
+    transform: none;
+  }
+}
