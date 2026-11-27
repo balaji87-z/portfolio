@@ -5,8 +5,6 @@ import Lenis from 'lenis'
 gsap.registerPlugin(ScrollTrigger)
 
 const REDUCED = '(prefers-reduced-motion: reduce)'
-/** Matches Tailwind's `lg` breakpoint, where the work section becomes a horizontal track. */
-const WIDE = '(min-width: 1024px)'
 
 export function initSmoothScroll() {
   if (window.matchMedia(REDUCED).matches) return () => {}
@@ -26,8 +24,8 @@ export function initSmoothScroll() {
 export function initAnimations(root: HTMLElement) {
   const mm = gsap.matchMedia(root)
 
-  mm.add({ wide: WIDE, reduced: REDUCED, any: 'all' }, (context) => {
-    const { wide, reduced } = context.conditions as { wide: boolean; reduced: boolean }
+  mm.add({ reduced: REDUCED, any: 'all' }, (context) => {
+    const { reduced } = context.conditions as { reduced: boolean }
     if (reduced) return
 
     gsap.from('[data-hero-line]', {
@@ -46,7 +44,6 @@ export function initAnimations(root: HTMLElement) {
       delay: 0.75,
     })
 
-    // ScrollTrigger measures pin spacing in creation order, so walk the page top to bottom.
     root.querySelectorAll<HTMLElement>('[data-anim]').forEach((el) => {
       switch (el.dataset.anim) {
         case 'reveal':
@@ -82,28 +79,6 @@ export function initAnimations(root: HTMLElement) {
             },
           )
           break
-
-        case 'pin-x': {
-          if (!wide) break
-          const track = el.querySelector<HTMLElement>('[data-track]')
-          if (!track) break
-          const distance = () => Math.max(0, track.offsetWidth - el.clientWidth)
-          gsap
-            .timeline({
-              defaults: { ease: 'none' },
-              scrollTrigger: {
-                trigger: el,
-                pin: true,
-                start: 'top top',
-                end: () => `+=${distance()}`,
-                scrub: 0.5,
-                invalidateOnRefresh: true,
-              },
-            })
-            .to(track, { x: () => -distance() }, 0)
-            .fromTo('[data-track-progress]', { scaleX: 0 }, { scaleX: 1 }, 0)
-          break
-        }
       }
     })
   })

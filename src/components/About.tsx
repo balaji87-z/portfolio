@@ -29,7 +29,7 @@ export function About() {
           className="mt-16 grid grid-cols-2 gap-x-8 gap-y-10 border-t border-line pt-8 md:grid-cols-4"
         >
           {about.stats.map((stat) => (
-            <div key={stat.label} className="flex flex-col-reverse gap-2">
+            <div key={stat.label} className="flex flex-col-reverse justify-end gap-2">
               <dt className="text-sm leading-snug text-mute">{stat.label}</dt>
               <dd className="font-serif text-5xl md:text-6xl">{stat.value}</dd>
             </div>

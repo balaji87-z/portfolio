@@ -1,36 +1,41 @@
-// Everything the site says lives here. Replace the sample text with your own.
+// Everything the site says lives here.
 // Wrap a word in *asterisks* to set it in the italic serif accent face.
 
+const GITHUB = 'https://github.com/balaji87-z'
+
 export const site = {
-  name: 'Your Name',
-  initials: 'YN',
-  role: 'Full-stack developer',
-  location: 'Remote · Worldwide',
-  email: 'hello@yourdomain.com',
-  available: true,
+  name: 'Kavin Harish',
+  initials: 'KH',
+  role: 'Security Analyst',
+  /** Shown in the footer. Leave empty to hide. */
+  location: '',
+  /** Leave empty and the contact button links to GitHub instead. */
+  email: 'kavinharish07@gmail.com',
+  /** Shows the green "Available for work" badge in the nav. */
+  available: false,
+  github: GITHUB,
   socials: [
-    { label: 'GitHub', href: 'https://github.com/' },
-    { label: 'LinkedIn', href: 'https://www.linkedin.com/' },
-    { label: 'X', href: 'https://x.com/' },
-    { label: 'Resume', href: '#' },
+    { label: 'GitHub', href: GITHUB },
+    { label: 'Email', href: 'mailto:kavinharish07@gmail.com' },
   ],
 }
 
 export const hero = {
   eyebrow: 'Portfolio — 2026',
-  lines: ['Interfaces with', '*depth*, motion', 'and real craft.'],
+  lines: ['Break.', 'Build.', '*Secure.*'],
   intro:
-    'I design and build fast, tactile web products — from the 3D on the surface to the systems underneath.',
+    "I'm Kavin Harish, a security analyst. I build ZAP-LABS, a web security cyber range, and kortex-shield, a firewall you can measure.",
 }
 
 export const about = {
   statement:
-    'I care about the last ten percent: the easing curve, the 60fps scroll, the empty state nobody asked for. For the past few years I have shipped products end to end — interface, API and infrastructure — for teams that want their work to feel as good as it functions.',
+    'I like security claims that come with evidence. I build ZAP-LABS, a cyber range where every learner breaks into their own live, disposable target, and kortex-shield, a web application firewall measured against OWASP CRS on frozen attack and benign traffic. Measure first, claim later.',
+  // Figures from the ZAP-LABS and kortex-shield READMEs; update them as the projects move.
   stats: [
-    { value: '5+', label: 'Years building for the web' },
-    { value: '30+', label: 'Projects shipped' },
-    { value: '12', label: 'Open-source contributions' },
-    { value: '99', label: 'Average Lighthouse score' },
+    { value: '20', label: 'Live targets in ZAP-LABS' },
+    { value: '10', label: 'Vulnerability classes covered' },
+    { value: '1,054', label: 'Attack samples in the kortex-shield corpus' },
+    { value: '2', label: 'WAF engines compared: ModSecurity and Coraza' },
   ],
 }
 
@@ -39,89 +44,99 @@ export type Project = {
   year: string
   kind: string
   summary: string
-  tags: string[]
+  /** What the project is built with. */
+  stack: string[]
   href: string
   /** Two colours for the generated cover. */
   colors: [string, string]
-  /** Optional screenshot in /public, e.g. '/work/aurora.jpg'. Replaces the generated cover. */
+  /** Optional screenshot in /public, e.g. '/work/zap-labs.jpg'. Replaces the generated cover. */
   image?: string
 }
 
 export const projects: Project[] = [
   {
-    title: 'Aurora',
+    title: 'ZAP-LABS',
     year: '2026',
-    kind: 'Realtime analytics',
+    kind: 'Web security cyber range',
     summary:
-      'A streaming dashboard that renders a million points at 60fps with WebGL and keeps every chart in sync over WebSockets.',
-    tags: ['Next.js', 'WebGL', 'ClickHouse'],
-    href: '#',
-    colors: ['#7c6cff', '#22d3ee'],
-  },
-  {
-    title: 'Northwind',
-    year: '2025',
-    kind: 'Commerce',
-    summary:
-      'A headless storefront with a 3D product configurator. Load time dropped from 4.1s to 0.9s and conversion rose 23%.',
-    tags: ['React Three Fiber', 'Shopify', 'Edge'],
-    href: '#',
-    colors: ['#ff8a5b', '#ff3d81'],
-  },
-  {
-    title: 'Halo',
-    year: '2025',
-    kind: 'Design system',
-    summary:
-      'Sixty accessible components, tokens and motion primitives used by four product teams, documented and tested.',
-    tags: ['TypeScript', 'Radix', 'Storybook'],
-    href: '#',
+      'A hosted training platform with 20 deliberately vulnerable web apps across 10 vulnerability classes. Each target launches as your own short-lived Docker container with a fresh random flag, scored on the server, with four security tiers per lab.',
+    stack: [
+      'Node.js',
+      'Express 5',
+      'Docker',
+      'Traefik',
+      'Caddy',
+      'Supabase',
+      'React',
+      'Vite',
+      'Fastify',
+      'TypeScript',
+      'PostgreSQL',
+      'Playwright',
+    ],
+    href: 'https://zaplabs.me',
     colors: ['#34d399', '#3b82f6'],
   },
   {
-    title: 'Parallel',
-    year: '2024',
-    kind: 'AI workspace',
+    title: 'kortex-shield',
+    year: '2026',
+    kind: 'Web application firewall',
     summary:
-      'A collaborative canvas for long-running AI agents, with live cursors, streaming output and offline-first sync.',
-    tags: ['React', 'CRDT', 'Postgres'],
-    href: '#',
-    colors: ['#f5c66b', '#f97316'],
+      'A WAF built to a checkable standard. The measuring stick came first: an evaluation harness, frozen attack and benign corpora, and baselines against OWASP CRS on both ModSecurity and Coraza, so every claim has counts behind it.',
+    stack: [
+      'Python',
+      'Go',
+      'Bash',
+      'Coraza',
+      'ModSecurity',
+      'OWASP CRS',
+      'Nginx',
+      'Docker Compose',
+      'Playwright',
+      'pytest',
+    ],
+    href: `${GITHUB}/kortex-shield`,
+    colors: ['#7c6cff', '#22d3ee'],
   },
 ]
 
 export const stack = {
   groups: [
-    { title: 'Interface', items: ['React 19', 'Next.js', 'TypeScript', 'Tailwind CSS', 'Radix'] },
-    { title: '3D & motion', items: ['Three.js', 'React Three Fiber', 'GLSL', 'GSAP', 'Lenis'] },
-    { title: 'Backend', items: ['Node.js', 'Postgres', 'tRPC', 'Redis', 'WebSockets'] },
-    { title: 'Delivery', items: ['Vite', 'Vercel', 'Docker', 'Playwright', 'GitHub Actions'] },
+    { title: 'Languages', items: ['Python', 'JavaScript', 'TypeScript', 'Go', 'Bash'] },
+    {
+      title: 'Web & data',
+      items: ['Node.js', 'Express', 'Fastify', 'React', 'Supabase', 'PostgreSQL'],
+    },
+    {
+      title: 'Infrastructure',
+      items: ['Linux', 'Kali', 'Docker', 'Traefik', 'Caddy', 'Nginx', 'AWS'],
+    },
+    {
+      title: 'Security & testing',
+      items: ['OWASP CRS', 'ModSecurity', 'Coraza', 'Playwright', 'GitHub Actions'],
+    },
   ],
-  marquee: ['React', 'Three.js', 'TypeScript', 'GSAP', 'WebGL', 'Next.js', 'Node'],
+  marquee: ['Python', 'Docker', 'Linux', 'Node.js', 'Go', 'OWASP', 'Coraza', 'Kali'],
 }
 
-export const experience = [
+export const experience: { period: string; role: string; company: string; summary?: string }[] = [
   {
-    period: '2024 — Now',
-    role: 'Senior Frontend Engineer',
-    company: 'Studio Name',
-    summary: 'Lead the web platform and the motion and 3D work for client launches.',
+    period: '2026 — Now',
+    role: 'Builder',
+    company: 'ZAP-LABS',
+    summary:
+      'Designing and running the cyber range: the lab launcher, 20 vulnerable targets, server-side scoring and the isolated lab host.',
   },
   {
-    period: '2022 — 2024',
-    role: 'Full-stack Engineer',
-    company: 'Product Company',
-    summary: 'Built the realtime dashboard and the design system behind it.',
-  },
-  {
-    period: '2020 — 2022',
-    role: 'Frontend Developer',
-    company: 'Agency',
-    summary: 'Shipped marketing sites and campaigns for consumer brands.',
+    period: '2026 — Now',
+    role: 'Security research',
+    company: 'kortex-shield',
+    summary:
+      'Measuring web application firewalls against frozen attack and benign traffic before making any claim about them.',
   },
 ]
 
 export const contact = {
-  lines: ['Have an idea?', "Let's *build* it."],
-  note: 'Open to full-time roles and select freelance projects.',
+  lines: ['Something to', '*secure*?'],
+  note: 'Reach out about security research, tooling or collaboration.',
 }

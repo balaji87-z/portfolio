@@ -12,7 +12,7 @@ export function Hero() {
         {hero.eyebrow} <span className="mx-2 text-paper/30">/</span> {site.role}
       </p>
 
-      <h1 className="text-[clamp(2.9rem,9.2vw,9.25rem)] leading-[0.94] font-medium tracking-[-0.045em] text-balance">
+      <h1 className="text-[clamp(3.75rem,9.2vw,9.25rem)] leading-[0.94] font-medium tracking-[-0.045em] text-balance">
         {hero.lines.map((line) => (
           <MaskedLine key={line} text={line} />
         ))}

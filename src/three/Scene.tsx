@@ -24,7 +24,7 @@ const POSES: Pose[] = [
   { position: [1.9, 2.2, -5], scale: 0.8, distort: 0.28, color: '#ff8a5b', shine: 1.3 },
   { position: [2.9, 0.2, -1.5], scale: 1.1, distort: 0.6, color: '#5eeab5', shine: 1.3 },
   { position: [-3.0, 0.5, -2.5], scale: 0.95, distort: 0.32, color: '#f5c66b', shine: 1.3 },
-  { position: [0, 0.1, -2.2], scale: 1.9, distort: 0.46, color: '#8f7dff', shine: 0.3 },
+  { position: [0, 0.1, -2.2], scale: 1.9, distort: 0.46, color: '#8f7dff', shine: 0.2 },
 ]
 
 const smooth = (t: number) => t * t * (3 - 2 * t)

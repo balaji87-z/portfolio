@@ -18,13 +18,15 @@ All copy lives in [`src/content.ts`](src/content.ts): name, hero lines, about te
 
 To use a real screenshot for a project, put the image in `public/work/` and set `image: '/work/your-file.jpg'` on that project.
 
+Set `email` in `site` to turn the contact button into a mail link; while it is empty the button points to GitHub.
+
 ## How it fits together
 
 | Path | What it does |
 | --- | --- |
 | `src/three/Scene.tsx` | The 3D scene: the blob, floating shapes, dust and lighting. `POSES` has one entry per page section and sets where the blob sits, its size, colour and how much it distorts. |
 | `src/lib/store.ts` | Tracks scroll progress, the current section and the pointer, and shares them with the scene. |
-| `src/lib/motion.ts` | Smooth scrolling (Lenis) and scroll animations (GSAP ScrollTrigger), including the pinned horizontal work section. |
+| `src/lib/motion.ts` | Smooth scrolling (Lenis) and scroll animations (GSAP ScrollTrigger). |
 | `src/components/` | One component per page section. |
 | `src/index.css` | Theme colours and fonts (`@theme`), plus the glass, tilt and cover styles. |
 
@@ -36,4 +38,4 @@ Elements animate on scroll through a `data-anim` attribute: `reveal` (fade up), 
 
 Vite, React 19, TypeScript, Tailwind CSS 4, three.js with React Three Fiber and drei, GSAP ScrollTrigger, Lenis. Fonts are self-hosted through Fontsource.
 
-The scene is loaded lazily after the text paints. With `prefers-reduced-motion` the smooth scrolling, pinning and reveal animations are switched off, and if WebGL is unavailable the page falls back to a CSS backdrop.
+The scene is loaded lazily after the text paints. With `prefers-reduced-motion` the smooth scrolling and reveal animations are switched off, and if WebGL is unavailable the page falls back to a CSS backdrop.

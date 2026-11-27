@@ -7,14 +7,14 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
   const number = String(index + 1).padStart(2, '0')
 
   return (
-    <li className="w-full shrink-0 lg:w-[clamp(400px,36vw,580px)]">
-      <Tilt className="relative rounded-3xl">
+    <li>
+      <Tilt className="relative h-full rounded-3xl">
         <a
           href={project.href}
-          className="glass group block overflow-hidden rounded-3xl p-3 [transform-style:preserve-3d]"
+          className="glass group block h-full overflow-hidden rounded-3xl p-3 [transform-style:preserve-3d]"
         >
           <div
-            className="cover relative h-[clamp(200px,38vh,400px)] overflow-hidden rounded-2xl"
+            className="cover relative h-[clamp(180px,26vh,300px)] overflow-hidden rounded-2xl"
             style={{ '--a': project.colors[0], '--b': project.colors[1] } as CSSProperties}
           >
             {project.image ? (
@@ -49,10 +49,11 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
               </span>
             </div>
             <p className="mt-3 leading-relaxed text-paper/70">{project.summary}</p>
-            <ul className="mt-5 flex flex-wrap gap-2 text-xs text-paper/80">
-              {project.tags.map((tag) => (
-                <li key={tag} className="rounded-full border border-line px-3 py-1.5">
-                  {tag}
+            <h4 className="label mt-7">Tech stack</h4>
+            <ul className="mt-3 flex flex-wrap gap-2 text-xs text-paper/85">
+              {project.stack.map((item) => (
+                <li key={item} className="rounded-full border border-line px-3 py-1.5">
+                  {item}
                 </li>
               ))}
             </ul>
@@ -64,54 +65,33 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
 }
 
 export function Work() {
-  const github = site.socials.find((s) => s.label === 'GitHub')
-
   return (
-    <section id="work" data-stage>
-      {/* On wide screens this block pins and the cards travel sideways as you scroll. */}
-      <div
-        data-anim="pin-x"
-        className="flex flex-col justify-center gap-10 overflow-hidden py-28 lg:h-svh lg:py-0 lg:pt-16"
-      >
-        <div className="mx-auto flex w-full max-w-[1600px] items-end justify-between gap-8 px-5 sm:px-8 lg:px-12">
-          <div>
-            <SectionLabel index="02">Selected work</SectionLabel>
-            <h2 className="mt-5 text-[clamp(2.2rem,5vw,4.5rem)] leading-none font-medium tracking-[-0.04em]">
-              Things I've <em className="accent">shipped</em>
-            </h2>
-          </div>
-          <div className="hidden w-48 pb-3 lg:block" aria-hidden>
-            <div className="h-px bg-line">
-              <div data-track-progress className="h-px origin-left scale-x-0 bg-paper" />
-            </div>
-          </div>
-        </div>
-
-        <ul
-          data-track
-          className="flex flex-col gap-6 px-5 will-change-transform sm:px-8 lg:w-max lg:flex-row lg:gap-8 lg:px-12"
-        >
-          {projects.map((project, i) => (
-            <ProjectCard key={project.title} project={project} index={i} />
-          ))}
-          {github && (
-            <li className="flex shrink-0 items-center lg:w-[clamp(280px,24vw,380px)] lg:pl-6">
-              <a href={github.href} className="group block py-6">
-                <span className="label">More</span>
-                <span className="mt-3 block text-4xl leading-tight font-medium tracking-[-0.03em]">
-                  The rest lives on{' '}
-                  <span className="link-line">
-                    GitHub{' '}
-                    <span className="inline-block transition-transform group-hover:translate-x-1.5">
-                      →
-                    </span>
-                  </span>
-                </span>
-              </a>
-            </li>
-          )}
-        </ul>
+    <section
+      id="work"
+      data-stage
+      className="mx-auto flex min-h-svh max-w-[1600px] flex-col justify-center px-5 py-28 sm:px-8 lg:px-12"
+    >
+      <div data-anim="reveal">
+        <SectionLabel index="02">Selected work</SectionLabel>
+        <h2 className="mt-5 text-[clamp(2.2rem,5vw,4.5rem)] leading-none font-medium tracking-[-0.04em]">
+          What I'm <em className="accent">building</em>
+        </h2>
       </div>
+
+      <ul data-anim="stagger" className="mt-12 grid gap-6 lg:grid-cols-2 lg:gap-8">
+        {projects.map((project, i) => (
+          <ProjectCard key={project.title} project={project} index={i} />
+        ))}
+      </ul>
+
+      {site.github && (
+        <p data-anim="reveal" className="mt-10 text-lg text-paper/75">
+          More on{' '}
+          <a href={site.github} className="link-line text-paper">
+            GitHub →
+          </a>
+        </p>
+      )}
     </section>
   )
 }

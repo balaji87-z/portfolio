@@ -42,7 +42,7 @@ export function Stack() {
             <span
               key={i}
               className={`px-6 text-[clamp(3.5rem,9vw,8.5rem)] leading-none font-medium tracking-[-0.04em] ${
-                i % 2 ? 'outline-text' : 'text-paper/90'
+                (i % stack.marquee.length) % 2 ? 'outline-text' : 'text-paper/90'
               }`}
             >
               {word}
