@@ -88,6 +88,7 @@ export const breakSection = {
 
 export const buildSection = {
   line: 'What both projects are made of.',
+  subject: 'The stack, in four layers',
   groups: [
     { title: 'Languages', items: ['Python', 'JavaScript', 'TypeScript', 'Go', 'Bash'] },
     { title: 'Web & data', items: ['Node.js', 'Express', 'Fastify', 'React', 'Supabase', 'PostgreSQL'] },

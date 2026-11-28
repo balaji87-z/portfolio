@@ -1,17 +1,20 @@
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { use, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { pointerState } from '../../lib/store'
 import { Core } from '../Core'
-import { AHEAD, BEHIND, fly, type Key, newFlight, pace, RED, seeded, STAGE } from '../journey'
+import { type Keys, pace, RED, seeded, stateAt, STAGE } from '../journey'
 import { edgeLitMetal, unitBox } from '../materials'
+import { StudioLight } from '../studio'
 
-// Break: a block of containers, like the cyber range. It arrives whole and bursts as its chapter opens.
-const KEYS: Key[] = [
-  { at: 0.1, position: [8, 1.6, AHEAD], scale: 0.72, state: 0 },
-  { at: STAGE.break, position: [2.45, 0.45, -0.2], scale: 0.72, state: 1 },
-  { at: STAGE.breakBody, position: [4.6, 1.1, BEHIND], narrow: [0.9, 4.2, BEHIND], scale: 0.72, state: 1.5 },
+// Break: a block of containers, like the cyber range. It stands whole while its chapter opens
+// and bursts as the camera comes round to the project.
+const BURST: Keys = [
+  [STAGE.break + 0.15, 0],
+  [STAGE.breakBody, 1],
+  [STAGE.build, 1.35],
 ]
+const SIZE = 0.78
 
 /** Cells along each side of the block. The ones in the middle are left out to make room for the core. */
 const SIDE = 4
@@ -60,12 +63,12 @@ export function Range() {
 
   const layout = useMemo(() => cells(), [])
   const geometry = useMemo(() => unitBox(PITCH * 0.94, PITCH * 0.94, PITCH * 0.94, 0.035), [])
-  const material = useMemo(() => edgeLitMetal(RED), [])
+  const studio = use(StudioLight)
+  const material = useMemo(() => edgeLitMetal(RED, studio), [studio])
   useEffect(() => () => geometry.dispose(), [geometry])
   useEffect(() => () => material.dispose(), [material])
 
   const scratchRef = useRef({
-    flight: newFlight(),
     matrix: new THREE.Matrix4(),
     position: new THREE.Vector3(),
     rotation: new THREE.Quaternion(),
@@ -76,7 +79,7 @@ export function Range() {
     const dt = Math.min(delta, 0.1)
     const scratch = scratchRef.current
     const g = group.current
-    const burst = fly(g, KEYS, scratch.flight, state, dt) + pace.speed * 0.15
+    const burst = stateAt(BURST) + pace.speed * 0.12
     const time = state.clock.elapsedTime
 
     spin.current.rotation.y += dt * (0.14 + pace.speed * 2)
@@ -94,7 +97,7 @@ export function Range() {
   })
 
   return (
-    <group ref={group} position={KEYS[0].position} scale={KEYS[0].scale}>
+    <group ref={group} scale={SIZE}>
       <group ref={spin}>
         {/* Stood on a corner, so three faces show at once. */}
         <group rotation={[0.62, 0.78, 0]}>

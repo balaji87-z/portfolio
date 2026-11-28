@@ -1,18 +1,19 @@
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { use, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { pointerState } from '../../lib/store'
 import { Core } from '../Core'
-import { AHEAD, AMBER, BEHIND, fly, type Key, newFlight, pace, seeded, STAGE } from '../journey'
+import { AMBER, type Keys, pace, seeded, stateAt, STAGE } from '../journey'
 import { edgeLitMetal, unitBox } from '../materials'
+import { StudioLight } from '../studio'
 
-// Build: four layers, one per group in the stack list. They arrive loose and settle into a stack.
-const KEYS: Key[] = [
-  { at: 2.3, position: [8, 1.6, AHEAD], scale: 0.95, state: 1 },
-  { at: STAGE.build, position: [2.45, 0.45, -0.2], scale: 0.95, state: 0.45 },
-  { at: STAGE.buildBody, position: [2.8, 0, -0.4], narrow: [0.9, 4.6, 0], scale: 0.85, state: 0 },
-  { at: STAGE.secure, position: [4.6, 1.1, BEHIND], narrow: [0.9, 4.2, BEHIND], scale: 0.85, state: 0 },
+// Build: four layers, one per group in the stack list. They hang loose while the chapter opens
+// and settle into a stack beside the list.
+const APART: Keys = [
+  [STAGE.build + 0.1, 1],
+  [STAGE.buildBody, 0],
 ]
+const SIZE = 0.95
 
 const LAYERS = 4
 const WIDTH = 2
@@ -35,7 +36,8 @@ export function Stack() {
 
   const slab = useMemo(() => unitBox(WIDTH, THICK, WIDTH, 0.045), [])
   const modules = useMemo(() => MODULES.map(([, , w, h, d]) => unitBox(w, h, d, 0.025)), [])
-  const material = useMemo(() => edgeLitMetal(AMBER), [])
+  const studio = use(StudioLight)
+  const material = useMemo(() => edgeLitMetal(AMBER, studio), [studio])
   useEffect(() => () => slab.dispose(), [slab])
   useEffect(() => () => modules.forEach((geometry) => geometry.dispose()), [modules])
   useEffect(() => () => material.dispose(), [material])
@@ -51,16 +53,14 @@ export function Stack() {
     }))
   }, [])
 
-  const flightRef = useRef(newFlight())
-
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.1)
     const g = group.current
-    const apart = fly(g, KEYS, flightRef.current, state, dt) + pace.speed * 0.12
+    const apart = stateAt(APART) + pace.speed * 0.12
     const time = state.clock.elapsedTime
 
     spin.current.rotation.y += dt * (0.14 + pace.speed * 2)
-    g.rotation.x = THREE.MathUtils.damp(g.rotation.x, 0.52 + pointerState.y * -0.2, 3, dt)
+    g.rotation.x = THREE.MathUtils.damp(g.rotation.x, pointerState.y * -0.2, 3, dt)
     g.rotation.z = THREE.MathUtils.damp(g.rotation.z, pointerState.x * -0.1, 3, dt)
 
     layers.current.forEach((layer, i) => {
@@ -76,7 +76,7 @@ export function Stack() {
   })
 
   return (
-    <group ref={group} position={KEYS[0].position} scale={KEYS[0].scale} rotation={[0.52, 0, 0]}>
+    <group ref={group} scale={SIZE}>
       <group ref={spin}>
         {Array.from({ length: LAYERS }, (_, i) => (
           <mesh

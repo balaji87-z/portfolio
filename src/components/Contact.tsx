@@ -1,5 +1,7 @@
 import { contact, site } from '../content'
+import { rise } from '../lib/rise'
 import { Rich } from './Rich'
+import { Slide } from './Slide'
 
 const YEAR = new Date().getFullYear()
 
@@ -9,15 +11,15 @@ export function Contact() {
     : { href: site.github, label: site.github.replace('https://', '') }
 
   return (
-    <section id="contact" data-stage className="container-page flex min-h-svh flex-col pt-24">
-      <div className="flex flex-1 flex-col items-center justify-center py-16 text-center">
-        <p data-anim="reveal" className="label">
+    <Slide id="contact" chapter="contact" length={1}>
+      <div className="flex flex-1 flex-col items-center justify-center text-center">
+        <p className="label" {...rise(0)}>
           Contact
         </p>
 
         <h2
-          data-anim="reveal"
-          className="sheen mt-6 text-[clamp(3rem,9vw,8.5rem)] leading-[0.92] font-medium tracking-[-0.05em]"
+          className="sheen mt-6 text-[clamp(3rem,min(9vw,14.5svh),8.5rem)] leading-[0.92] font-medium tracking-[-0.05em]"
+          {...rise(1)}
         >
           {contact.lines.map((line) => (
             <span key={line} className="block">
@@ -26,7 +28,7 @@ export function Contact() {
           ))}
         </h2>
 
-        <a data-anim="reveal" href={cta.href} className="btn btn-primary mt-10">
+        <a href={cta.href} className="btn btn-primary mt-10" {...rise(2)}>
           {cta.label}
           <span className="btn-icon" aria-hidden>
             ↗
@@ -34,7 +36,7 @@ export function Contact() {
         </a>
       </div>
 
-      <footer className="flex flex-col gap-3 border-t border-line py-6 font-mono text-xs text-mute sm:flex-row sm:items-center sm:justify-between">
+      <footer className="flex flex-col gap-3 border-t border-line pt-5 font-mono text-xs text-mute sm:flex-row sm:items-center sm:justify-between">
         <p>
           © {YEAR} {site.name}
         </p>
@@ -51,6 +53,6 @@ export function Contact() {
           Back to top ↑
         </a>
       </footer>
-    </section>
+    </Slide>
   )
 }

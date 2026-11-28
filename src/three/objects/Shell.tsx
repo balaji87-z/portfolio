@@ -4,15 +4,15 @@ import * as THREE from 'three'
 import { pointerState } from '../../lib/store'
 import { Core } from '../Core'
 import { Orbits } from '../Orbits'
-import { BEHIND, fly, GREEN, type Key, newFlight, pace, seeded, smooth, STAGE } from '../journey'
+import { GREEN, type Keys, pace, seeded, smooth, stateAt, STAGE } from '../journey'
 import { METAL } from '../materials'
 
-// The hero: a sealed sphere of panels around a light. It is left behind as the page moves on,
-// its panels working loose as it goes.
-const KEYS: Key[] = [
-  { at: STAGE.hero, position: [2.4, 0, 0], scale: 1.6, state: 0 },
-  { at: STAGE.break, position: [4.6, 0.7, BEHIND], narrow: [0.9, 4.2, BEHIND], scale: 1.6, state: 0.45 },
+// The hero: a sealed sphere of panels around a light. Its panels work loose as the camera leaves it.
+const LOOSE: Keys = [
+  [STAGE.hero, 0],
+  [STAGE.break, 0.4],
 ]
+const SIZE = 1.6
 
 // The shell is a standard physically-based material, so it picks up the studio lighting. These
 // pieces are spliced into its shaders to move each panel on its own and to light the seams.
@@ -163,12 +163,11 @@ export function Shell() {
     () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1.15),
     [],
   )
-  const material = useMemo(() => shellMaterial(KEYS[0].state + intro), [intro])
+  const material = useMemo(() => shellMaterial(intro), [intro])
   useEffect(() => () => material.dispose(), [material])
   useEffect(() => () => geometry.dispose(), [geometry])
 
   const scratchRef = useRef({
-    flight: newFlight(),
     raycaster: new THREE.Raycaster(),
     ndc: new THREE.Vector2(),
     ray: new THREE.Ray(),
@@ -179,7 +178,7 @@ export function Shell() {
     const dt = Math.min(delta, 0.1)
     const scratch = scratchRef.current
     const g = group.current
-    const loose = fly(g, KEYS, scratch.flight, state, dt)
+    const loose = stateAt(LOOSE)
 
     g.rotation.y += dt * (0.16 + pace.speed * 2)
     g.rotation.x = THREE.MathUtils.damp(g.rotation.x, pointerState.y * -0.25, 3, dt)
@@ -202,7 +201,7 @@ export function Shell() {
   })
 
   return (
-    <group ref={group} position={KEYS[0].position} scale={KEYS[0].scale}>
+    <group ref={group} scale={SIZE}>
       {/* The shader moves the panels, so the mesh's own bounds can't be trusted for culling. */}
       <mesh ref={shell} geometry={geometry} material={material} frustumCulled={false} />
 

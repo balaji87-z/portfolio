@@ -1,84 +1,101 @@
 import type { ReactNode } from 'react'
 import type { Project, Tone } from '../content'
+import { rise } from '../lib/rise'
 import { moveSpotlight } from '../lib/spotlight'
 import { toneScope } from '../lib/tone'
-import { Chapter } from './Chapter'
+import { Slide } from './Slide'
 
-/** A motto section built around one project: the word, then the project beside its diagram. */
+function Stack({ items }: { items: string[] }) {
+  return (
+    <>
+      <h4 className="label">Built with</h4>
+      <ul className="mt-3 flex flex-wrap gap-1.5">
+        {items.map((item) => (
+          <li key={item} className="chip">
+            {item}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+/** One project: what it is on one side of its object, how it is built on the other. */
 export function Feature({
-  id,
-  index,
-  word,
+  chapter,
   tone,
-  line,
   project,
   children,
 }: {
-  id: string
-  index: string
-  word: string
+  chapter: string
   tone: Tone
-  line: string
   project: Project
-  /** The diagram shown beside the project. */
+  /** The diagram shown with the project. */
   children: ReactNode
 }) {
   return (
-    <Chapter id={id} index={index} word={word} tone={tone} line={line}>
-      <article
-        data-anim="reveal"
-        onPointerMove={moveSpotlight}
-        className={`card ${toneScope[tone]} grid rounded-[1.75rem] p-2 sm:p-3 lg:grid-cols-[11fr_10fr]`}
+    <Slide chapter={chapter} length={1.9}>
+      <div
+        className={`${toneScope[tone]} mt-auto grid gap-4 lg:my-auto lg:grid-cols-[minmax(0,25rem)_1fr_minmax(0,25rem)] lg:items-center`}
       >
-        <div className="flex flex-col p-5 sm:p-8 lg:p-10">
+        <article
+          onPointerMove={moveSpotlight}
+          className="card flex flex-col rounded-[1.75rem] p-5 sm:p-8"
+          {...rise(0)}
+        >
           <p className="chip self-start">
             <span className="size-1.5 rounded-full bg-(--tone)" aria-hidden />
             {project.kind}
           </p>
-          <h3 className="sheen mt-6 self-start text-5xl leading-none font-medium tracking-[-0.045em] sm:text-6xl lg:text-7xl">
+          <h3 className="sheen mt-5 self-start text-[2.75rem] leading-none font-medium tracking-[-0.045em] sm:text-6xl">
             {project.title}
           </h3>
-          <p className="mt-5 max-w-md text-[17px] leading-relaxed text-paper/70">
+          <p className="mt-3 text-[15px] leading-relaxed text-paper/75 sm:mt-4 sm:text-base">
             {project.summary}
           </p>
 
-          <dl className="mt-9 grid grid-cols-3 divide-x divide-line border-y border-line">
+          <dl className="mt-5 grid grid-cols-3 divide-x divide-line border-y border-line sm:mt-6">
             {project.metrics.map((metric) => (
               <div
                 key={metric.label}
-                className="flex flex-col-reverse justify-end gap-2 py-5 pl-4 first:pl-0 sm:pl-6"
+                className="flex flex-col-reverse justify-end gap-1.5 py-3 pl-4 first:pl-0 sm:py-4"
               >
                 <dt className="text-xs leading-snug text-mute">{metric.label}</dt>
-                <dd className="text-4xl font-medium tracking-[-0.04em] sm:text-5xl">
+                <dd className="text-3xl font-medium tracking-[-0.04em] sm:text-4xl">
                   {metric.value}
                 </dd>
               </div>
             ))}
           </dl>
 
-          <h4 className="label mt-9">Built with</h4>
-          <ul className="mt-3 flex flex-wrap gap-1.5">
-            {project.stack.map((item) => (
-              <li key={item} className="chip">
-                {item}
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-auto pt-10">
-            <a href={project.href} className="btn btn-primary">
-              {project.linkLabel}
-              <span className="btn-icon" aria-hidden>
-                ↗
-              </span>
-            </a>
+          {/* Beside the diagram on wide screens. On narrow ones it is a line of text, which leaves
+              room above the card for the object. */}
+          <div className="mt-5 lg:hidden">
+            <h4 className="label">Built with</h4>
+            <p className="mt-2 text-sm leading-relaxed text-paper/80">{project.stack.join(' \u00b7 ')}</p>
           </div>
-        </div>
 
-        <div className="well grid min-h-72 place-items-center rounded-[1.25rem] p-6 sm:p-10">
-          {children}
-        </div>
-      </article>
-    </Chapter>
+          <a href={project.href} className="btn btn-primary mt-5 self-start sm:mt-7">
+            {project.linkLabel}
+            <span className="btn-icon" aria-hidden>
+              ↗
+            </span>
+          </a>
+        </article>
+
+        <div className="hidden lg:block" aria-hidden />
+
+        <aside
+          onPointerMove={moveSpotlight}
+          className="card hidden rounded-[1.75rem] p-2.5 lg:block"
+          {...rise(1)}
+        >
+          <div className="well grid place-items-center rounded-[1.25rem] p-6">{children}</div>
+          <div className="p-5 pb-4">
+            <Stack items={project.stack} />
+          </div>
+        </aside>
+      </div>
+    </Slide>
   )
 }

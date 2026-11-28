@@ -1,18 +1,20 @@
 import { Component, lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Build } from './components/Build'
+import { Opening } from './components/Chapter'
 import { Contact } from './components/Contact'
 import { LabChart, WafStream } from './components/Diagrams'
 import { Feature } from './components/Feature'
 import { Hero } from './components/Hero'
 import { Nav } from './components/Nav'
-import { breakSection, secureSection } from './content'
+import { Rail } from './components/Rail'
+import { breakSection, buildSection, secureSection } from './content'
 import { initAnimations, initSmoothScroll } from './lib/motion'
 import { trackPage } from './lib/store'
 
 // three.js is the heaviest part of the page; load it after the text has painted.
 const Scene = lazy(() => import('./three/Scene'))
 
-/** If WebGL is missing or the scene crashes, the page still works on its CSS backdrop. */
+/** If WebGL is missing or the scene crashes, the page still works on its plain dark background. */
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() {
@@ -56,29 +58,44 @@ export default function App() {
       <div aria-hidden className="grain pointer-events-none fixed inset-0 z-50" />
 
       <Nav />
+      <Rail />
       <main>
         <Hero />
-        <Feature
+
+        <Opening
           id="break"
           index="01"
           word="Break"
           tone="danger"
           line={breakSection.line}
-          project={breakSection.project}
-        >
+          subject={`${breakSection.project.title} \u2014 ${breakSection.project.kind}`}
+        />
+        <Feature chapter="break" tone="danger" project={breakSection.project}>
           <LabChart />
         </Feature>
+
+        <Opening
+          id="build"
+          index="02"
+          word="Build"
+          tone="warn"
+          line={buildSection.line}
+          subject={buildSection.subject}
+        />
         <Build />
-        <Feature
+
+        <Opening
           id="secure"
           index="03"
           word="Secure"
           tone="accent"
           line={secureSection.line}
-          project={secureSection.project}
-        >
+          subject={`${secureSection.project.title} \u2014 ${secureSection.project.kind}`}
+        />
+        <Feature chapter="secure" tone="accent" project={secureSection.project}>
           <WafStream />
         </Feature>
+
         <Contact />
       </main>
     </div>

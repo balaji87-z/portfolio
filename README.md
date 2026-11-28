@@ -1,6 +1,6 @@
 # Portfolio
 
-A scroll-driven 3D portfolio. A WebGL scene sits behind the page and reacts to scroll position and the pointer; the content on top is ordinary, accessible HTML.
+A portfolio you fly through. Scrolling moves a camera down a 3D valley from one project to the next; the copy on top is ordinary HTML that the keyboard and screen readers can reach.
 
 ## Run it
 
@@ -26,26 +26,33 @@ Set `email` in `site` to turn the contact button into a mail link; while it is e
 
 ## How it fits together
 
-The page follows the motto: a hero, then **Break** (ZAP-LABS), **Build** (the stack) and **Secure** (kortex-shield), then contact. Each word has a colour (red, amber, green) and its own 3D object, and scrolling flies the camera from one to the next: a sealed shell for the hero, a block of containers that bursts for Break, layers that settle into a stack for Build, a shield that closes for Secure, and a set of rings that come to rest around the contact headline.
+The whole page is one 3D world: a valley between mountains, at night, with snow falling. Five objects stand in it, one per part of the motto, and scrolling flies the camera from each to the next. The page itself has no content that scrolls. What it says is fixed over the scene and fades in while the camera rests at a stop.
+
+| Stop | Object | What happens there |
+| --- | --- | --- |
+| Hero | A sealed shell of panels | Panels work loose as the camera leaves |
+| **Break** (ZAP-LABS) | A block of containers | Bursts apart as the camera comes round to the project |
+| **Build** (the stack) | Four layers | Hang loose, then settle into a stack |
+| **Secure** (kortex-shield) | A shield | Hangs in pieces, then closes; attacks glance off it |
+| Contact | Rings | Turn like a gyroscope, then come to rest around the headline |
 
 | Path | What it does |
 | --- | --- |
-| `src/three/Scene.tsx` | The canvas: a small baked studio for the metal to reflect, the dust the camera flies through, the bloom pass, and the five objects. |
-| `src/three/objects/` | One file per object: `Shell` (hero), `Range` (Break), `Stack` (Build), `Shield` (Secure), `Portal` (contact). Each has a `KEYS` list saying where it is, how big it is and what state it is in at which stage. |
-| `src/three/journey.ts` | The flight: stage numbers, and `fly`, which moves an object between its keys as the page scrolls. |
-| `src/three/materials.ts`, `Core.tsx`, `Orbits.tsx` | Shared parts: the polished metal, boxes with lit edges, the light inside an object, and the thin rings around it. |
-| `src/lib/store.ts` | Tracks scroll progress, the current section and the pointer, and shares them with the scene. |
-| `src/lib/motion.ts` | Smooth scrolling (Lenis) and scroll animations (GSAP ScrollTrigger). |
-| `src/components/Feature.tsx` | A motto section built around one project, with its numbers and tech stack. |
+| `src/three/journey.ts` | The flight: where each object stands (`SITES`) and one camera position per stop (`SHOTS`). |
+| `src/three/world/` | The world: `terrain.ts` builds the valley so that it passes under every object, `Landscape.tsx` has the ground, sky and snow, `Rig.tsx` moves the camera, `Site.tsx` is the plinth, ground light and beacon under an object. |
+| `src/three/objects/` | One file per object: `Shell`, `Range` (Break), `Stack` (Build), `Shield` (Secure), `Portal` (contact). |
+| `src/three/Scene.tsx` | The canvas: the studio lighting the metal reflects, the bloom pass, and everything above put together. |
+| `src/components/Slide.tsx` | One stop: an empty section whose height is how much scrolling it takes to reach the next stop, and the fixed copy shown there. |
+| `src/lib/store.ts` | Tracks scroll position and the pointer, shares them with the scene, and fades each stop's copy in and out. |
+| `src/lib/motion.ts` | Smooth scrolling (Lenis) and the hero's entrance (GSAP). |
+| `src/components/Feature.tsx` | A project: its numbers and tech stack, on either side of its object. |
 | `src/components/Diagrams.tsx` | The live diagrams beside each project: labs per vulnerability class, and requests meeting the firewall. |
 | `src/index.css` | Theme colours and fonts (`@theme`), plus the glass card, button and diagram styles. |
 
-Each chapter is two stages, its opening and its content (`src/components/Chapter.tsx`). Adding a page section: give its outer element `data-stage`, add it to `STAGE` in `src/three/journey.ts` in page order, and give it an object whose keys arrive at that stage.
-
-Elements animate on scroll through a `data-anim` attribute: `reveal` (fade up) or `stagger` (children fade up in turn).
+Adding a stop: add a `Slide` to the page, and a matching entry to `SHOTS` (and to `STAGE`) in `src/three/journey.ts`, in page order. Every stop has to fit on one screen, because nothing on it scrolls.
 
 ## Stack
 
-Vite, React 19, TypeScript, Tailwind CSS 4, three.js with React Three Fiber, GSAP ScrollTrigger, Lenis. Fonts are self-hosted through Fontsource.
+Vite, React 19, TypeScript, Tailwind CSS 4, three.js with React Three Fiber, GSAP, Lenis. Fonts are self-hosted through Fontsource.
 
-The scene is loaded lazily after the text paints. With `prefers-reduced-motion` the smooth scrolling and reveal animations are switched off, and if WebGL is unavailable the page falls back to a CSS backdrop.
+The scene is loaded lazily after the text paints. With `prefers-reduced-motion` the smooth scrolling and reveal animations are switched off, and if WebGL is unavailable the copy still appears stop by stop on a plain dark background.

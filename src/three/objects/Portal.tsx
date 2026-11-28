@@ -2,14 +2,14 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { pointerState } from '../../lib/store'
-import { AHEAD, fly, GREEN, type Key, newFlight, pace, STAGE } from '../journey'
+import { GREEN, type Keys, pace, stateAt, STAGE } from '../journey'
 import { METAL } from '../materials'
 
-// Contact: where the flight ends. A set of rings that turn like a gyroscope on the way in and
-// come to rest around the headline.
-const KEYS: Key[] = [
-  { at: 6.3, position: [0, 0.1, AHEAD], narrow: [0, 0.1, AHEAD], scale: 1, state: 1 },
-  { at: STAGE.contact, position: [0, 0.05, -2.2], narrow: [0, 0.1, -1.5], scale: 1, state: 0 },
+// Contact: where the valley ends. A set of rings that turn like a gyroscope until the camera
+// arrives, then come to rest around the headline.
+const LOOSE: Keys = [
+  [STAGE.secureBody + 0.2, 1],
+  [STAGE.contact, 0],
 ]
 
 // The inner ring has to clear the headline, which is nearly as wide as the screen is tall.
@@ -24,13 +24,12 @@ export function Portal() {
   const group = useRef<THREE.Group>(null!)
   const rings = useRef<THREE.Mesh[]>([])
   const track = useRef<THREE.Group>(null!)
-  const flightRef = useRef(newFlight())
   const glow = useMemo(() => new THREE.Color(GREEN).multiplyScalar(1.6), [])
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.1)
     const g = group.current
-    const loose = fly(g, KEYS, flightRef.current, state, dt) + pace.speed * 0.2
+    const loose = stateAt(LOOSE) + pace.speed * 0.2
     const time = state.clock.elapsedTime
 
     g.rotation.x = THREE.MathUtils.damp(g.rotation.x, pointerState.y * -0.08, 3, dt)
@@ -47,7 +46,7 @@ export function Portal() {
   })
 
   return (
-    <group ref={group} position={KEYS[0].position}>
+    <group ref={group}>
       {RINGS.map((ring, i) => (
         <mesh
           key={ring.radius}

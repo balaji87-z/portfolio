@@ -4,14 +4,14 @@ import * as THREE from 'three'
 import { pointerState } from '../../lib/store'
 import { Core } from '../Core'
 import { Orbits } from '../Orbits'
-import { AHEAD, BEHIND, fly, GREEN, type Key, newFlight, pace, RED, seeded, STAGE } from '../journey'
+import { GREEN, type Keys, pace, RED, seeded, stateAt, STAGE } from '../journey'
 import { METAL } from '../materials'
 
-// Secure: a shield, for kortex-shield. It arrives in pieces and closes up as its chapter opens.
-const KEYS: Key[] = [
-  { at: 4.35, position: [8, 1.6, AHEAD], scale: 1, state: 1 },
-  { at: STAGE.secure, position: [2.45, 0.5, -0.2], scale: 1, state: 0 },
-  { at: STAGE.secureBody, position: [4.6, 1.1, BEHIND], narrow: [0.9, 4.2, BEHIND], scale: 1, state: 0.3 },
+// Secure: a shield, for kortex-shield. It hangs in pieces while its chapter opens and closes up
+// as the camera comes round to the project.
+const OPEN: Keys = [
+  [STAGE.secure + 0.1, 1],
+  [STAGE.secureBody, 0],
 ]
 
 /** The shield's outline, or one half of it. `size` scales it about its centre. */
@@ -98,7 +98,6 @@ export function Shield() {
   const incoming = useMemo(() => attacks(), [])
 
   const scratchRef = useRef({
-    flight: newFlight(),
     matrix: new THREE.Matrix4(),
     position: new THREE.Vector3(),
     rotation: new THREE.Quaternion(),
@@ -109,11 +108,11 @@ export function Shield() {
     const dt = Math.min(delta, 0.1)
     const scratch = scratchRef.current
     const g = group.current
-    const open = fly(g, KEYS, scratch.flight, state, dt) + pace.speed * 0.1
+    const open = stateAt(OPEN) + pace.speed * 0.1
     const time = state.clock.elapsedTime
 
     // A shield seen edge-on is a line, so it swings from side to side instead of spinning.
-    sway.current.rotation.y = Math.sin(time * 0.4) * 0.5 + open * 1.4
+    sway.current.rotation.y = Math.sin(time * 0.4) * 0.45 + open * 0.5
     g.rotation.x = THREE.MathUtils.damp(g.rotation.x, pointerState.y * -0.25, 3, dt)
     g.rotation.z = THREE.MathUtils.damp(g.rotation.z, pointerState.x * -0.12, 3, dt)
     orbits.current.rotation.z += dt * 0.1
@@ -141,7 +140,7 @@ export function Shield() {
   })
 
   return (
-    <group ref={group} position={KEYS[0].position} scale={KEYS[0].scale}>
+    <group ref={group}>
       <group ref={sway}>
         <mesh ref={back} geometry={geometry.back} position={[0, 0, -0.2]}>
           <meshPhysicalMaterial {...METAL} />

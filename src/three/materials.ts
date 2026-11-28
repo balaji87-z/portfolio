@@ -38,9 +38,17 @@ const EDGE_FRAGMENT = /* glsl */ `
 `
 
 /** The metal, with the edges of a `unitBox` lit in `color`. Works on instanced meshes too. */
-export function edgeLitMetal(color: string, strength = 1.2) {
+export function edgeLitMetal(color: string, studio: THREE.Texture | null, strength = 1.2) {
+  // Darker, and reflecting less of the studio, than the shell's panels: these are big flat
+  // faces, and one that mirrors a studio light head-on would turn solid white.
   const uniforms = { uEdge: { value: new THREE.Color(color).multiplyScalar(strength) } }
-  const material = new THREE.MeshPhysicalMaterial(METAL)
+  const material = new THREE.MeshPhysicalMaterial({
+    ...METAL,
+    color: '#262c2a',
+    clearcoat: 0.5,
+    envMap: studio,
+    envMapIntensity: 0.5,
+  })
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
