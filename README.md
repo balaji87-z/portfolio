@@ -69,7 +69,7 @@ Every object gathers out of particles as the camera approaches. In flight there 
 
 Adding a stop: add a `Slide` to the page, and a matching entry to `SHOTS` and `STAGE` in `src/three/journey.ts`, in page order. Every stop has to fit on one screen, because nothing on it scrolls.
 
-The numbers on the kortex-shield screen (`results` in `src/content.ts`) are counts from that repository's `docs/baseline-*.md`; update them there when the baseline changes. To add a résumé button, set `about.resume` to its path or link. The ZAP-LABS pictures are in `public/proof/`.
+The numbers on the kortex-shield screen (`results` in `src/content.ts`) are counts from that repository's `docs/baseline-*.md` (now `baseline-v1.9.md`); update them there, and the figures quoted in `src/writeups.ts`, when the baseline changes. To add a résumé button, set `about.resume` to its path or link. The ZAP-LABS pictures are in `public/proof/`.
 
 ## Stack
 

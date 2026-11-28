@@ -13,7 +13,7 @@ export function drawResults(context: CanvasRenderingContext2D, width: number, he
   context.textBaseline = 'alphabetic'
   context.fillStyle = '#8d9891'
   context.font = `500 26px ${MONO}`
-  context.fillText('KORTEX-SHIELD  /  BASELINE', pad, pad + 6)
+  context.fillText(`KORTEX-SHIELD  /  BASELINE ${results.version.toUpperCase()}`, pad, pad + 6)
   context.textAlign = 'right'
   context.fillText(results.setup.toUpperCase(), width - pad, pad + 6)
   context.textAlign = 'left'
@@ -23,7 +23,9 @@ export function drawResults(context: CanvasRenderingContext2D, width: number, he
   context.fillText(results.title, pad, pad + 118)
 
   const top = pad + 200
-  const row = 170
+  const foot = height - pad - 78
+  // The rows share the space between the title and the footnote, however many bars there are.
+  const row = Math.min(170, (foot - top - 20) / results.bars.length)
   results.bars.forEach((bar, i) => {
     const y = top + i * row
     const share = bar.count / bar.of
@@ -53,7 +55,7 @@ export function drawResults(context: CanvasRenderingContext2D, width: number, he
   })
 
   context.fillStyle = 'rgba(255,255,255,0.12)'
-  context.fillRect(pad, height - pad - 78, width - pad * 2, 2)
+  context.fillRect(pad, foot, width - pad * 2, 2)
   context.fillStyle = '#a9b4ad'
   context.font = `400 30px ${SANS}`
   context.fillText(results.note, pad, height - pad - 14)

@@ -109,20 +109,28 @@ export const writeups: Writeup[] = [
           { p: 'The first thing built was not the firewall. It was the way to measure one.' },
           {
             list: [
-              'Frozen datasets with checksums: 1,054 attack samples (527 distinct payloads, each at two injection points, across four attack families) and 214 ordinary requests recorded from 20 real browsing sessions.',
+              'Eight frozen datasets with checksums, 32,734 requests in all.',
+              'Attacks: 1,054 samples (527 distinct payloads, each at two injection points, across four attack families), then 320 that send a subset of the payloads through different request carriers and 192 that send them in different encodings.',
+              'Legitimate traffic: 988 requests recorded from 80 scripted browser sessions on the real Juice Shop, 180 hand-written inputs that look like attacks and are not, and 30,000 requests sampled from the open-appsec WAF Comparison Project, 10,000 of them held out.',
               'A runner that sends each request exactly as written, tagged with a sample ID, and matches it to the firewall\u2019s audit log.',
-              `A baseline to beat: ${results.setup}.`,
+              'A reference to beat: ModSecurity with OWASP CRS 4.25.2 in front of Juice Shop.',
               'Three rules for every figure: each sample records where it came from, each rate is reported with its count and a 95% interval, and a number is only quoted if one command regenerates it.',
             ],
           },
         ],
       },
       {
-        heading: 'What the baseline showed',
+        heading: 'What the measurements show',
         blocks: [
           { results: true },
           {
-            p: 'Out of the box the reference blocks most of the attacks, and it also blocks 34 of 214 ordinary browsing requests. Raising the paranoia level catches more attacks. That trade-off is what every later claim is held against.',
+            p: `These are the engine\u2019s own runs, from baseline ${results.version}. ${results.note}`,
+          },
+          {
+            p: 'The legitimate requests are the 10,000 held-out ones, replayed against a stub backend, and the count is the worst case: everything the engine did not let through. Raising the paranoia level catches 70 more attacks and refuses about four times as much legitimate traffic. That trade-off is what every later claim is held against.',
+          },
+          {
+            p: 'On recorded Juice Shop browsing the engine blocks 124 of 774 requests where the reference blocks 184. 120 of the 124 are PUT and DELETE requests, which the engine\u2019s method list does not allow: a setting to align, not a detection.',
           },
         ],
       },
@@ -130,24 +138,28 @@ export const writeups: Writeup[] = [
         heading: 'The engine',
         blocks: [
           {
-            p: 'The engine is a Go reverse proxy around Coraza v3 and the same OWASP CRS rules, unedited. It does not reinvent the rule engine. The work goes where testing showed gaps:',
+            p: 'The engine is a Go reverse proxy around Coraza v3.8.1 and the same OWASP CRS rules, unedited. It does not reinvent the rule engine. The work goes where testing showed gaps:',
           },
           {
             list: [
               'A framing gate on the raw connection, before any HTTP parser sees it. Duplicate or conflicting Content-Length headers, Transfer-Encoding together with Content-Length, and NUL bytes in the request line are rejected.',
+              'The gate also refuses every request head that Go\u2019s own parser would reject, and logs it. On 19,257 deliberately damaged heads the two decide alike: 11,890 refused by both, 7,367 passed by both, none decided differently.',
+              'Repeatable rule matching. Stock Coraza v3.8.1 gave the same request different answers on replay (1,564 blocked and 436 passed out of 2,000). A small patch that walks its collections in sorted order makes it 2,000 out of 2,000.',
               'Body size limits enforced by the engine itself. Testing showed that Coraza v3.7.0 does not enforce one of its configured limits.',
               'A time budget for each request. Testing had found a 477 KB text body that took 44 seconds to process inside the library.',
               'An endpoint that prints the effective configuration, so what is running can be proven from inside the container.',
             ],
           },
-          { p: results.note },
+          {
+            p: 'Each engine change starts as a failing test. The engine\u2019s Go suite stands at 62 passing tests and the measuring tools\u2019 Python suite at 242.',
+          },
         ],
       },
       {
         heading: 'Still open',
         blocks: [
           {
-            p: 'Performance has not been benchmarked yet, and the datasets are still growing. Any machine-learning layer is an addition, not a replacement: it has to beat the CRS baseline on attack families it has never seen, at an equal or lower false-positive rate, before it ships.',
+            p: 'The attack figures are in-sample for one engine setting, so a held-out attack set comes next. The CRS regression suite has not been run on the patched engine, and added latency under load has not been measured. Any machine-learning layer is an addition, not a replacement: it has to beat the CRS baseline on attack families it has never seen, at an equal or lower false-positive rate, before it ships.',
           },
         ],
       },

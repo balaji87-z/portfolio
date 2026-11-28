@@ -144,9 +144,9 @@ export const secureSection = {
     summary:
       'A firewall built to a checkable standard. The measuring stick came first: frozen attack and benign traffic, with baselines against OWASP CRS.',
     metrics: [
-      { value: '1,054', label: 'Attack samples' },
-      { value: '4', label: 'Attack families' },
-      { value: '2', label: 'Engines compared' },
+      { value: '8', label: 'Frozen datasets' },
+      { value: '32.7k', label: 'Test requests' },
+      { value: '3', label: 'Engines compared' },
     ],
     stack: [
       'Python',
@@ -167,19 +167,23 @@ export const secureSection = {
 }
 
 /**
- * Measured results from the kortex-shield repository (docs/baseline-v0.md, v0.2 and v1.1).
- * Every figure here is a count from a frozen dataset, so it can be checked.
+ * Measured results from the kortex-shield repository: docs/baseline-v1.9.md (the engine's own
+ * runs; the legitimate-traffic bars are the worst case on benign-wcp-v1) and docs/baseline-v1.1.md
+ * (the comparison with the reference). Every figure here is a count from a frozen dataset, so it
+ * can be checked.
  */
 export const results = {
   title: 'Measured, not claimed',
-  line: 'The baseline every later claim is held against, from frozen datasets in the repository.',
-  setup: 'OWASP CRS 4.25.2 in front of Juice Shop',
+  line: 'The engine itself, on frozen attack samples and 10,000 held-out legitimate requests.',
+  version: 'v1.9',
+  setup: 'Kortex engine: Coraza v3.8.1 + OWASP CRS 4.25.2',
   bars: [
     { label: 'Attacks blocked, paranoia level 1', count: 954, of: 1054, tone: 'accent' },
     { label: 'Attacks blocked, paranoia level 2', count: 1024, of: 1054, tone: 'accent' },
-    { label: 'Ordinary browsing blocked by mistake', count: 34, of: 214, tone: 'danger' },
+    { label: 'Legitimate requests refused, level 1', count: 1133, of: 10000, tone: 'danger' },
+    { label: 'Legitimate requests refused, level 2', count: 4480, of: 10000, tone: 'danger' },
   ] satisfies { label: string; count: number; of: number; tone: Tone }[],
-  note: 'The Coraza-based engine blocks the same 954 and 1,024 attacks as the reference: no differences.',
+  note: 'It blocks the same 954 and 1,024 attacks as the ModSecurity reference: no differences.',
 }
 
 export const about = {
