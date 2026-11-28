@@ -5,7 +5,7 @@ import { spin as drag } from '../../lib/session'
 import { pointerState } from '../../lib/store'
 import { Core } from '../Core'
 import { AMBER, formAt, type Keys, pace, seeded, solidAt, stateAt, STAGE } from '../journey'
-import { edgeLitMetal, unitBox } from '../materials'
+import { type Detail, edgeLitMetal, METAL, unitBox } from '../materials'
 import { GlassCase } from '../parts/GlassCase'
 import { Swarm } from '../parts/Swarm'
 import { StudioLight } from '../studio'
@@ -34,6 +34,63 @@ const MODULES: [number, number, number, number, number][] = [
 
 const GLASS: [number, number, number] = [2.6, 1.9, 2.6]
 
+/** The posts each layer stands on: how far in from the corner, and how thick. */
+const POST = { at: WIDTH / 2 - 0.16, radius: 0.034 }
+const CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+] as const
+
+/** The time the ports blink to. */
+const CLOCK = { value: 0 }
+
+/** Boxes numbered from here up are the blocks on the top layer, which are left plainer. */
+const MODULE_SEED = 10
+
+/**
+ * Each layer is a board: a plate set into the top, split into tiles, some of them vented and
+ * some carrying a chip; and a row of ports along every side, a few of them live.
+ */
+function board(): Detail {
+  return {
+    key: 'board',
+    uniforms: { uTime: CLOCK },
+    head: /* glsl */ `uniform float uTime;`,
+    fragment: /* glsl */ `
+      float layer = step(vSeed, ${MODULE_SEED - 0.5});
+      float flatways = 1.0 - step(0.5, abs(faceAxis - 1.0));
+
+      float plate = detailLine(detailBox(face, vec2(0.9), 0.04), 0.005);
+      vec2 inTile = fract(face * 1.5 + 0.5) - 0.5;
+      vec2 tile = floor(face * 1.5 + 0.5);
+      float inPlate = step(max(abs(face.x), abs(face.y)), 0.9);
+      float joints = detailLine((0.5 - max(abs(inTile.x), abs(inTile.y))) / 1.5, 0.004) * inPlate;
+
+      float kind = detailHash(tile.x * 3.0 + tile.y * 7.0 + vSeed * 13.0 + 5.0);
+      vec2 slot = vec2(inTile.x, abs(fract(inTile.y * 9.0) - 0.5) / 9.0) / 1.5;
+      float vents = detailFill(detailBox(slot, vec2(0.2, 0.011), 0.011)) * step(abs(inTile.y), 0.33) * step(kind, 0.34);
+      float chip = detailLine(detailBox(inTile / 1.5, vec2(0.15), 0.02), 0.005) * step(0.74, kind);
+      float lamp = detailFill(length(inTile / 1.5 - vec2(0.105, 0.105)) - 0.014) * step(0.74, kind);
+
+      float along = (face.x * 0.5 + 0.5) * 18.0;
+      vec2 port = vec2(abs(fract(along) - 0.5) / 9.0, face.y * ${(THICK / 2).toFixed(3)});
+      float inRow = step(abs(face.x), 0.9);
+      float hole = detailFill(detailBox(port, vec2(0.034, 0.024), 0.008)) * inRow;
+      float which = floor(along) + faceAxis * 40.0 + faceSide * 20.0 + vSeed * 160.0;
+      float live = step(detailHash(which), 0.2);
+      float pulse = 0.5 + 0.5 * sin(uTime * (0.6 + 2.4 * detailHash(which + 0.5)) + which);
+      float lit = detailFill(length(port) - 0.01) * inRow * live * (0.3 + 0.7 * pulse);
+
+      float cut = mix(hole, max(max(plate, joints), max(vents, chip)), flatways);
+      float module = detailLine(detailBox(face, vec2(0.82), 0.06), 0.012) * flatways;
+      detailDark = faceFlat * mix(module, cut, layer) * 0.92;
+      detailGlow = uEdge * faceFlat * layer * mix(lit * 0.75, lamp * 0.5 + (plate + joints) * 0.03, flatways);
+    `,
+  }
+}
+
 /** A random point on one of the layers, for the particles to gather on. */
 function onLayers(random: () => number, out: THREE.Vector3) {
   const level = Math.floor(random() * LAYERS) - (LAYERS - 1) / 2
@@ -48,13 +105,22 @@ export function Stack() {
   const spin = useRef<THREE.Group>(null!)
   const layers = useRef<THREE.Mesh[]>([])
 
-  const slab = useMemo(() => unitBox(WIDTH, THICK, WIDTH, 0.045), [])
-  const modules = useMemo(() => MODULES.map(([, , w, h, d]) => unitBox(w, h, d, 0.025)), [])
+  // One per layer, each with its own number, so that no two boards are laid out alike.
+  const slabs = useMemo(() => Array.from({ length: LAYERS }, (_, i) => unitBox(WIDTH, THICK, WIDTH, 0.045, i)), [])
+  const modules = useMemo(() => MODULES.map(([, , w, h, d], n) => unitBox(w, h, d, 0.025, MODULE_SEED + n)), [])
+  const post = useMemo(() => new THREE.CylinderGeometry(POST.radius, POST.radius, PITCH - THICK + 0.02, 16), [])
   const studio = use(StudioLight)
-  const material = useMemo(() => edgeLitMetal(AMBER, studio), [studio])
-  useEffect(() => () => slab.dispose(), [slab])
+  const detail = useMemo(() => board(), [])
+  const material = useMemo(() => edgeLitMetal(AMBER, studio, { detail }), [studio, detail])
+  const steel = useMemo(
+    () => new THREE.MeshPhysicalMaterial({ ...METAL, color: '#565d59', roughness: 0.32, envMap: studio, envMapIntensity: 0.6 }),
+    [studio],
+  )
+  useEffect(() => () => slabs.forEach((geometry) => geometry.dispose()), [slabs])
   useEffect(() => () => modules.forEach((geometry) => geometry.dispose()), [modules])
+  useEffect(() => () => post.dispose(), [post])
   useEffect(() => () => material.dispose(), [material])
+  useEffect(() => () => steel.dispose(), [steel])
 
   // Where each layer sits, and which way it has turned, before the stack comes together.
   const loose = useMemo(() => {
@@ -73,6 +139,7 @@ export function Stack() {
     const apart = stateAt(APART) + pace.speed * 0.12
     const time = state.clock.elapsedTime
     glass.current = Math.min(1, apart)
+    CLOCK.value = time
 
     const form = formAt(g, state)
     body.current.scale.setScalar(Math.max(0.001, solidAt(form)))
@@ -103,9 +170,19 @@ export function Stack() {
             ref={(mesh) => {
               if (mesh) layers.current[i] = mesh
             }}
-            geometry={slab}
+            geometry={slabs[i]}
             material={material}
           >
+            {/* The posts it stands on. They hang under it while the stack is apart. */}
+            {i > 0 &&
+              CORNERS.map(([x, z]) => (
+                <mesh
+                  key={`${x}${z}`}
+                  geometry={post}
+                  material={steel}
+                  position={[x * POST.at, -PITCH / 2, z * POST.at]}
+                />
+              ))}
             {i === LAYERS - 1 &&
               MODULES.map(([x, z, , h], n) => (
                 <mesh

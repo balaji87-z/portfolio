@@ -58,6 +58,7 @@ Every object gathers out of particles as the camera approaches. In flight there 
 | `src/three/journey.ts` | The flight: where everything stands (`SITES`, `SCREENS`, `FORT`) and one camera position per stop (`SHOTS`). |
 | `src/three/world/` | The world: `terrain.ts` and `Landscape.tsx` (valley, sky, snow), `Fortress.tsx` and `arch.ts` (wall, hall, racks, vault), `Rig.tsx` (camera), `Streaks.tsx`, `CursorLight.tsx`, `Site.tsx` (plinth and beacon under an object). |
 | `src/three/objects/` | One file per object: `Shell`, `Range` (Break), `Stack` (Build), `Shield` (Secure), `Portal` (vault). |
+| `src/three/materials.ts` | The polished metal, its lit edges, and `Detail`: what is machined into the faces of a box (seams, vents, ports, lab numbers), drawn in the shader. |
 | `src/three/parts/` | Shared parts: `GlassCase`, `Swarm` (the particles an object gathers from), `Screen` (the proof screens). |
 | `src/three/Effects.tsx`, `focus.ts` | Bloom, depth of field, and the governor that lowers quality when the frame rate drops. |
 | `src/lib/quality.ts` | The three quality tiers. Force one with `?quality=low`, `medium` or `high`; add `?fps` to see the frame rate. |

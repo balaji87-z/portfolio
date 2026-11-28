@@ -54,6 +54,13 @@ function plate(shape: THREE.Shape, depth: number, bevel: number) {
   })
 }
 
+/** A second, smaller plate on each front half, set back from the seam, so the face steps up twice. */
+const RAISED = { size: 0.5, inset: 0.055, lift: 0.075 }
+/** The studs round the rim of the back plate. */
+const STUDS = 34
+/** The lock where the two halves meet. */
+const LOCK = { y: 0.12, z: 0.165 }
+
 /** Where requests come from, where the gate stops them, and where the ones let through end up. */
 const START = 30
 const GATE = 0.75
@@ -109,6 +116,8 @@ export function Shield() {
   const back = useRef<THREE.Mesh>(null!)
   const left = useRef<THREE.Mesh>(null!)
   const right = useRef<THREE.Mesh>(null!)
+  const lock = useRef<THREE.Group>(null!)
+  const studs = useRef<THREE.InstancedMesh>(null!)
   const traffic = useRef<THREE.InstancedMesh>(null!)
   const ripples = useRef<THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[]>([])
   // Given to the plates themselves so their reflections can be turned down: they are big and
@@ -120,6 +129,11 @@ export function Shield() {
       back: plate(outline(1), 0.1, 0.045),
       left: plate(outline(0.8, -1), 0.05, 0.035),
       right: plate(outline(0.8, 1), 0.05, 0.035),
+      raisedLeft: plate(outline(RAISED.size, -1), 0.03, 0.02),
+      raisedRight: plate(outline(RAISED.size, 1), 0.03, 0.02),
+      stud: new THREE.SphereGeometry(0.019, 12, 8),
+      lock: new THREE.CylinderGeometry(0.13, 0.155, 0.08, 6),
+      lamp: new THREE.CylinderGeometry(0.055, 0.055, 0.02, 6),
       light: new THREE.ShapeGeometry(outline(0.825), 28),
       request: new THREE.SphereGeometry(1, 8, 8),
       ripple: new THREE.RingGeometry(0.82, 1, 40),
@@ -127,6 +141,15 @@ export function Shield() {
     [],
   )
   useEffect(() => () => Object.values(geometry).forEach((g) => g.dispose()), [geometry])
+  useEffect(() => {
+    // Evenly round the rim, sitting on the face of the back plate.
+    const matrix = new THREE.Matrix4()
+    outline(0.912)
+      .getSpacedPoints(STUDS)
+      .slice(0, STUDS)
+      .forEach((point, i) => studs.current.setMatrixAt(i, matrix.makeTranslation(point.x, point.y, 0.145)))
+    studs.current.instanceMatrix.needsUpdate = true
+  }, [])
   const colors = useMemo(
     () => ({
       glow: new THREE.Color(GREEN).multiplyScalar(1.5),
@@ -214,6 +237,9 @@ export function Shield() {
     back.current.position.z = -0.2 - open * 0.45
     left.current.position.set(-0.012 - open * 0.3, 0, 0.045 + open * 0.45)
     right.current.position.set(0.012 + open * 0.3, 0, 0.045 + open * 0.45)
+    // The lock rides out with the halves and turns shut as they meet.
+    lock.current.position.z = LOCK.z + open * 0.62
+    lock.current.rotation.z = open * 1.6
 
     let counted = false
     s.lanes.forEach((lane, i) => {
@@ -300,6 +326,9 @@ export function Shield() {
         <group ref={sway}>
           <mesh ref={back} geometry={geometry.back} position={[0, 0, -0.2]}>
             <meshPhysicalMaterial {...METAL} envMap={studio} envMapIntensity={0.55} />
+            <instancedMesh ref={studs} args={[geometry.stud, undefined, STUDS]} frustumCulled={false}>
+              <meshPhysicalMaterial {...METAL} color="#565d59" envMap={studio} envMapIntensity={0.7} />
+            </instancedMesh>
           </mesh>
           {/* Shows as a lit line around the front plates and down the seam between them. */}
           <mesh geometry={geometry.light} position={[0, 0, -0.02]}>
@@ -307,10 +336,25 @@ export function Shield() {
           </mesh>
           <mesh ref={left} geometry={geometry.left}>
             <meshPhysicalMaterial {...METAL} envMap={studio} envMapIntensity={0.55} />
+            <mesh geometry={geometry.raisedLeft} position={[-RAISED.inset, -0.03, RAISED.lift]}>
+              <meshPhysicalMaterial {...METAL} envMap={studio} envMapIntensity={0.55} />
+            </mesh>
           </mesh>
           <mesh ref={right} geometry={geometry.right}>
             <meshPhysicalMaterial {...METAL} envMap={studio} envMapIntensity={0.55} />
+            <mesh geometry={geometry.raisedRight} position={[RAISED.inset, -0.03, RAISED.lift]}>
+              <meshPhysicalMaterial {...METAL} envMap={studio} envMapIntensity={0.55} />
+            </mesh>
           </mesh>
+          {/* The lock over the seam: a six-sided boss with a lit centre. */}
+          <group ref={lock} position={[0, LOCK.y, LOCK.z]}>
+            <mesh geometry={geometry.lock} rotation={[Math.PI / 2, 0, 0]}>
+              <meshPhysicalMaterial {...METAL} color="#4a514d" envMap={studio} envMapIntensity={0.6} flatShading />
+            </mesh>
+            <mesh geometry={geometry.lamp} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.035]}>
+              <meshBasicMaterial color={colors.glow} />
+            </mesh>
+          </group>
           {/* Behind the shield, so it is lit from the back. */}
           <group position={[0, 0, -0.75]}>
             <Core color={GREEN} radius={0.07} halo={2.6} power={6} />

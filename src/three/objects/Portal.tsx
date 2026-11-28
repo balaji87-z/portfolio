@@ -1,10 +1,11 @@
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
+import { use, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { pointerState } from '../../lib/store'
 import { formAt, GREEN, type Keys, pace, solidAt, stateAt, STAGE } from '../journey'
 import { METAL } from '../materials'
 import { Swarm } from '../parts/Swarm'
+import { StudioLight } from '../studio'
 
 // What the vault holds: a set of rings that turn like a gyroscope, and come to rest around the
 // headline when the camera faces them.
@@ -21,6 +22,12 @@ const RINGS = [
 ]
 const TRACK = 3.66
 
+/** The marks of a dial just outside the track: one every two degrees, a longer one every tenth. */
+const DIAL = { marks: 180, from: 3.7, short: 0.045, long: 0.12, width: 0.007 }
+/** Blocks that grip the middle ring, and beads strung on the outer one. */
+const CLAMPS = 6
+const BEADS = 3
+
 /** A random point on one of the rings, for the particles to gather on. */
 function onRings(random: () => number, out: THREE.Vector3) {
   const ring = RINGS[Math.floor(random() * RINGS.length)]
@@ -33,7 +40,25 @@ export function Portal() {
   const body = useRef<THREE.Group>(null!)
   const rings = useRef<THREE.Mesh[]>([])
   const track = useRef<THREE.Group>(null!)
+  const dial = useRef<THREE.InstancedMesh>(null!)
+  const studio = use(StudioLight)
   const glow = useMemo(() => new THREE.Color(GREEN).multiplyScalar(1.6), [])
+
+  useEffect(() => {
+    const matrix = new THREE.Matrix4()
+    const position = new THREE.Vector3()
+    const turn = new THREE.Quaternion()
+    const size = new THREE.Vector3()
+    const axis = new THREE.Vector3(0, 0, 1)
+    for (let i = 0; i < DIAL.marks; i++) {
+      const angle = (i / DIAL.marks) * Math.PI * 2
+      const length = i % 10 === 0 ? DIAL.long : DIAL.short
+      const radius = DIAL.from + length / 2
+      position.set(Math.cos(angle) * radius, Math.sin(angle) * radius, 0)
+      dial.current.setMatrixAt(i, matrix.compose(position, turn.setFromAxisAngle(axis, angle), size.set(length, DIAL.width, 1)))
+    }
+    dial.current.instanceMatrix.needsUpdate = true
+  }, [])
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.1)
@@ -68,6 +93,30 @@ export function Portal() {
         >
           <torusGeometry args={[ring.radius, ring.tube, 20, 240]} />
           <meshPhysicalMaterial {...METAL} />
+          {i === 1 &&
+            Array.from({ length: CLAMPS }, (_, n) => {
+              const angle = ((n + 0.5) / CLAMPS) * Math.PI * 2
+              return (
+                <mesh
+                  key={n}
+                  position={[Math.cos(angle) * ring.radius, Math.sin(angle) * ring.radius, 0]}
+                  rotation={[0, 0, angle]}
+                >
+                  <boxGeometry args={[0.1, 0.24, 0.1]} />
+                  <meshPhysicalMaterial {...METAL} color="#4a514d" envMap={studio} envMapIntensity={0.6} />
+                </mesh>
+              )
+            })}
+          {i === 2 &&
+            Array.from({ length: BEADS }, (_, n) => {
+              const angle = (n / BEADS) * Math.PI * 2 + 0.7
+              return (
+                <mesh key={n} position={[Math.cos(angle) * ring.radius, Math.sin(angle) * ring.radius, 0]}>
+                  <sphereGeometry args={[0.05, 20, 16]} />
+                  <meshPhysicalMaterial {...METAL} />
+                </mesh>
+              )
+            })}
         </mesh>
       ))}
 
@@ -81,6 +130,10 @@ export function Portal() {
           <sphereGeometry args={[0.035, 16, 16]} />
           <meshBasicMaterial color={glow} />
         </mesh>
+        <instancedMesh ref={dial} args={[undefined, undefined, DIAL.marks]} frustumCulled={false}>
+          <planeGeometry args={[1, 1]} />
+          <meshBasicMaterial color="#dfe8e2" transparent opacity={0.4} side={THREE.DoubleSide} depthWrite={false} />
+        </instancedMesh>
       </group>
       </group>
     </group>
