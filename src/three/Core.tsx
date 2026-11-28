@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { reach } from './journey'
 
 /** A soft round falloff, used as the halo around the core. */
 function haloTexture() {
@@ -38,13 +39,11 @@ export function Core({
   // Light falls off with real distance, so a shrunk object would sit too close to its own core
   // and burn out. Scaling the light with the object keeps it looking the same at any size.
   const light = useRef<THREE.PointLight>(null!)
-  const positionRef = useRef(new THREE.Vector3())
   useFrame((state) => {
     const world = light.current.matrixWorld
     // Polished metal throws a glint from a light at any distance, so only the object the camera
     // is with may be lit; the others are switched off as it leaves them.
-    const distance = state.camera.position.distanceTo(positionRef.current.setFromMatrixPosition(world))
-    const near = 1 - THREE.MathUtils.smoothstep(distance, 22, 40)
+    const near = 1 - THREE.MathUtils.smoothstep(reach(light.current, state), 22, 40)
     light.current.intensity = power * world.getMaxScaleOnAxis() ** 2 * near
   })
 

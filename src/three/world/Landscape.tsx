@@ -49,7 +49,7 @@ const SKY_FRAGMENT = /* glsl */ `
 `
 
 // The colour of the glow at each shot.
-const TINTS = [GREEN, RED, RED, AMBER, AMBER, GREEN, GREEN, GREEN].map((c) => new THREE.Color(c))
+const TINTS = [GREEN, RED, RED, RED, AMBER, AMBER, GREEN, GREEN, GREEN, GREEN, GREEN].map((c) => new THREE.Color(c))
 
 /** A dome that travels with the camera, so it is always the furthest thing in view. */
 export function Sky() {
@@ -158,7 +158,7 @@ export function Snow({ count }: { count: number }) {
   })
 
   return (
-    <points frustumCulled={false}>
+    <points key={count} frustumCulled={false}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
         <bufferAttribute attach="attributes-aScale" args={[scales, 1]} />

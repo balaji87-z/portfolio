@@ -1,19 +1,23 @@
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { type ReactNode, useEffect, useMemo } from 'react'
+import { Canvas, useThree } from '@react-three/fiber'
+import { type ReactNode, useEffect, useMemo, useSyncExternalStore } from 'react'
 import * as THREE from 'three'
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
-import { AMBER, GREEN, RED, SITES } from './journey'
+import { breakSection } from '../content'
+import { qualityTier, TIERS, watchQuality } from '../lib/quality'
+import { drawResults } from './chart'
+import { Effects, Governor } from './Effects'
+import { AMBER, GREEN, RED, SCREENS, SHOTS, SITES, STAGE } from './journey'
 import { Portal } from './objects/Portal'
 import { Range } from './objects/Range'
 import { Shell } from './objects/Shell'
 import { Shield } from './objects/Shield'
 import { Stack } from './objects/Stack'
+import { Screen } from './parts/Screen'
 
+import { CursorLight } from './world/CursorLight'
+import { Fortress } from './world/Fortress'
 import { HAZE, Sky, Snow, Terrain } from './world/Landscape'
 import { Rig } from './world/Rig'
+import { Streaks } from './world/Streaks'
 import { Site } from './world/Site'
 import { StudioLight } from './studio'
 
@@ -65,43 +69,13 @@ function Studio({ children }: { children: ReactNode }) {
   )
 }
 
-/** Renders through a bloom pass, so the light in the seams and the hottest reflections glow. */
-function Effects() {
-  const gl = useThree((state) => state.gl)
-  const scene = useThree((state) => state.scene)
-  const camera = useThree((state) => state.camera)
-  const size = useThree((state) => state.size)
-  const dpr = useThree((state) => state.viewport.dpr)
-
-  const composer = useMemo(() => {
-    // Half-float keeps values above 1 for the bloom to pick up; the samples keep edges antialiased.
-    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })
-    const composer = new EffectComposer(gl, target)
-    composer.addPass(new RenderPass(scene, camera))
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.6, 0.95))
-    composer.addPass(new OutputPass())
-    return composer
-  }, [gl, scene, camera])
-
-  useEffect(() => {
-    composer.setPixelRatio(dpr)
-    composer.setSize(size.width, size.height)
-  }, [composer, size, dpr])
-
-  useEffect(() => () => composer.dispose(), [composer])
-
-  // A positive priority tells React Three Fiber to stop rendering by itself and leave it to this.
-  useFrame(() => composer.render(), 1)
-
-  return null
-}
-
 export default function Scene({ onReady }: { onReady?: () => void }) {
-  const small = typeof window !== 'undefined' && window.innerWidth < 768
+  const tier = useSyncExternalStore(watchQuality, qualityTier)
+  const images = useMemo(() => breakSection.proof.images.map((path) => import.meta.env.BASE_URL + path), [])
 
   return (
     <Canvas
-      dpr={[1, 1.5]}
+      dpr={1}
       camera={{ fov: 38, near: 0.1, far: 420 }}
       gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}
       onCreated={onReady}
@@ -109,28 +83,36 @@ export default function Scene({ onReady }: { onReady?: () => void }) {
       <color attach="background" args={[HAZE]} />
       <fog attach="fog" args={[HAZE, 14, 190]} />
       <Rig />
+      <Governor />
 
       <Sky />
       <Terrain />
-      <Snow count={small ? 500 : 1100} />
+      <Fortress />
+      <Snow count={Math.round(1100 * TIERS[tier].density)} />
+      <Streaks />
+      <CursorLight />
 
       {/* One object per chapter, in the order the camera reaches them. */}
       <Studio>
-      <Site at={SITES.shell} color={GREEN}>
-        <Shell />
-      </Site>
-      <Site at={SITES.range} color={RED}>
-        <Range />
-      </Site>
-      <Site at={SITES.stack} color={AMBER}>
-        <Stack />
-      </Site>
-      <Site at={SITES.shield} color={GREEN}>
-        <Shield />
-      </Site>
-      <Site at={SITES.portal} color={GREEN} plinth={false}>
-        <Portal />
-      </Site>
+        <Site at={SITES.shell} color={GREEN}>
+          <Shell />
+        </Site>
+        <Site at={SITES.range} color={RED}>
+          <Range />
+        </Site>
+        <Site at={SITES.stack} color={AMBER}>
+          <Stack />
+        </Site>
+        <Site at={SITES.shield} color={GREEN}>
+          <Shield />
+        </Site>
+        <Site at={SITES.portal} color={GREEN} plinth={false}>
+          <Portal />
+        </Site>
+
+        {/* Proof: the range's own pages, and the firewall's measured baseline. */}
+        <Screen at={SCREENS.zap} stage={STAGE.breakProof} toward={SHOTS[STAGE.breakProof].from} color={RED} images={images} />
+        <Screen at={SCREENS.kortex} stage={STAGE.secureProof} toward={SHOTS[STAGE.secureProof].from} color={GREEN} draw={drawResults} />
       </Studio>
 
       <Effects />

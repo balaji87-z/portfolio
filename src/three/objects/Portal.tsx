@@ -2,13 +2,14 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { pointerState } from '../../lib/store'
-import { GREEN, type Keys, pace, stateAt, STAGE } from '../journey'
+import { formAt, GREEN, type Keys, pace, solidAt, stateAt, STAGE } from '../journey'
 import { METAL } from '../materials'
+import { Swarm } from '../parts/Swarm'
 
-// Contact: where the valley ends. A set of rings that turn like a gyroscope until the camera
-// arrives, then come to rest around the headline.
+// What the vault holds: a set of rings that turn like a gyroscope, and come to rest around the
+// headline when the camera faces them.
 const LOOSE: Keys = [
-  [STAGE.secureBody + 0.2, 1],
+  [STAGE.about, 1],
   [STAGE.contact, 0],
 ]
 
@@ -20,8 +21,16 @@ const RINGS = [
 ]
 const TRACK = 3.66
 
+/** A random point on one of the rings, for the particles to gather on. */
+function onRings(random: () => number, out: THREE.Vector3) {
+  const ring = RINGS[Math.floor(random() * RINGS.length)]
+  const angle = random() * Math.PI * 2
+  out.set(Math.cos(angle) * ring.radius, Math.sin(angle) * ring.radius, (random() - 0.5) * 0.3)
+}
+
 export function Portal() {
   const group = useRef<THREE.Group>(null!)
+  const body = useRef<THREE.Group>(null!)
   const rings = useRef<THREE.Mesh[]>([])
   const track = useRef<THREE.Group>(null!)
   const glow = useMemo(() => new THREE.Color(GREEN).multiplyScalar(1.6), [])
@@ -31,6 +40,7 @@ export function Portal() {
     const g = group.current
     const loose = stateAt(LOOSE) + pace.speed * 0.2
     const time = state.clock.elapsedTime
+    body.current.scale.setScalar(Math.max(0.001, solidAt(formAt(g, state))))
 
     g.rotation.x = THREE.MathUtils.damp(g.rotation.x, pointerState.y * -0.08, 3, dt)
     g.rotation.y = THREE.MathUtils.damp(g.rotation.y, pointerState.x * 0.1, 3, dt)
@@ -47,6 +57,8 @@ export function Portal() {
 
   return (
     <group ref={group}>
+      <Swarm sample={onRings} count={900} color={GREEN} seed={53} />
+      <group ref={body} scale={0.001}>
       {RINGS.map((ring, i) => (
         <mesh
           key={ring.radius}
@@ -69,6 +81,7 @@ export function Portal() {
           <sphereGeometry args={[0.035, 16, 16]} />
           <meshBasicMaterial color={glow} />
         </mesh>
+      </group>
       </group>
     </group>
   )

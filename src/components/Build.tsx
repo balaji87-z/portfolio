@@ -6,7 +6,7 @@ import { Slide } from './Slide'
 /** The stack both projects are made of, in four groups, beside the four layers of the object. */
 export function Build() {
   return (
-    <Slide chapter="build" length={1.9}>
+    <Slide chapter="build" length={1.6}>
       <div className="tone-warn mt-auto lg:my-auto lg:w-[47%]">
         {/* On wide screens, a card per group. */}
         <div className="hidden gap-3 sm:grid sm:grid-cols-2">

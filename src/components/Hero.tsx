@@ -1,15 +1,16 @@
 import { hero, site } from '../content'
 import { toneText } from '../lib/tone'
+import { Decode } from './Decode'
 import { MaskedLine } from './Rich'
 import { Slide } from './Slide'
 
 export function Hero() {
   return (
-    <Slide id="top" chapter="top" length={1.3}>
+    <Slide id="top" chapter="top" length={1.2}>
       <div className="mt-auto pb-4 lg:my-auto lg:pb-16">
         <p data-hero-fade className="label flex items-center gap-3">
           <span className="size-1.5 rounded-full bg-accent" aria-hidden />
-          {site.name} <span className="text-paper/30">/</span> {site.role}
+          <Decode text={`${site.name} / ${site.role}`} />
         </p>
 
         <h1 className="mt-6 text-[clamp(4rem,10.5vw,10.5rem)] leading-[0.88] font-medium tracking-[-0.055em]">

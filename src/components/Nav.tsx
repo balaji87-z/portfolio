@@ -1,4 +1,28 @@
+import { useSyncExternalStore } from 'react'
 import { hero, site } from '../content'
+import { isMuted, setMuted, watchSound } from '../lib/sound'
+
+/** Turns the wind and the cues on and off. The bars move while sound is on. */
+function SoundToggle() {
+  const muted = useSyncExternalStore(watchSound, isMuted)
+  return (
+    <button
+      type="button"
+      aria-pressed={!muted}
+      aria-label="Sound"
+      title={muted ? 'Sound is off' : 'Sound is on'}
+      onClick={() => setMuted(!muted)}
+      className={`btn w-10 justify-center px-0 ${muted ? 'sound-off' : ''}`}
+    >
+      <span className="sound-bars" aria-hidden>
+        <i />
+        <i />
+        <i />
+        <i />
+      </span>
+    </button>
+  )
+}
 
 export function Nav() {
   return (
@@ -25,9 +49,12 @@ export function Nav() {
           ))}
         </ul>
 
-        <a href="#contact" className="btn">
-          Get in touch
-        </a>
+        <div className="flex items-center gap-2">
+          <SoundToggle />
+          <a href="#contact" className="btn">
+            Get in touch
+          </a>
+        </div>
       </nav>
     </header>
   )

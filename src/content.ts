@@ -71,6 +71,35 @@ export const breakSection = {
     href: 'https://zaplabs.me',
     linkLabel: 'zaplabs.me',
   } satisfies Project,
+  /** What the screen in the scene shows, and what is said beside it. */
+  proof: {
+    title: 'The range itself',
+    line: 'Screens from the ZAP-LABS front page: the range, its attack chain and its labs.',
+    images: ['proof/zap-1.jpg', 'proof/zap-2.jpg', 'proof/zap-3.jpg'],
+  },
+  /** The twenty labs, in order. Each is one cube of the block in the scene. */
+  labs: [
+    { title: 'Credential Stuffing', group: 'Auth', level: 'easy', points: 10 },
+    { title: 'Session Fixation', group: 'Auth', level: 'medium', points: 20 },
+    { title: 'Basic UNION Injection', group: 'SQL injection', level: 'easy', points: 15 },
+    { title: 'Blind SQL Injection', group: 'SQL injection', level: 'medium', points: 25 },
+    { title: 'Second-Order Injection', group: 'SQL injection', level: 'hard', points: 40 },
+    { title: 'Reflected XSS', group: 'XSS', level: 'easy', points: 10 },
+    { title: 'Stored XSS', group: 'XSS', level: 'medium', points: 20 },
+    { title: 'DOM-based XSS', group: 'XSS', level: 'medium', points: 25 },
+    { title: 'Filter Bypass XSS', group: 'XSS', level: 'hard', points: 35 },
+    { title: 'Horizontal Privilege Escalation', group: 'Access control', level: 'easy', points: 15 },
+    { title: 'Vertical Privilege Escalation', group: 'Access control', level: 'medium', points: 25 },
+    { title: 'Unrestricted File Upload', group: 'File upload', level: 'easy', points: 10 },
+    { title: 'Content-Type Bypass', group: 'File upload', level: 'medium', points: 20 },
+    { title: 'Basic Directory Traversal', group: 'Path traversal', level: 'easy', points: 10 },
+    { title: 'Null Byte Bypass', group: 'Path traversal', level: 'medium', points: 20 },
+    { title: 'Basic OS Command Injection', group: 'Command injection', level: 'medium', points: 25 },
+    { title: 'Blind Command Injection', group: 'Command injection', level: 'hard', points: 30 },
+    { title: 'Internal Service Discovery', group: 'SSRF', level: 'hard', points: 25 },
+    { title: 'JWT Authentication Bypass', group: 'JWT', level: 'hard', points: 30 },
+    { title: 'Price Manipulation', group: 'Business logic', level: 'hard', points: 45 },
+  ],
   /** Labs per vulnerability class, drawn as the chart beside the project. */
   classes: [
     { name: 'Auth', short: 'AUTH', labs: 2 },
@@ -124,6 +153,35 @@ export const secureSection = {
     href: `${GITHUB}/kortex-shield`,
     linkLabel: 'View on GitHub',
   } satisfies Project,
+}
+
+/**
+ * Measured results from the kortex-shield repository (docs/baseline-v0.md, v0.2 and v1.1).
+ * Every figure here is a count from a frozen dataset, so it can be checked.
+ */
+export const results = {
+  title: 'Measured, not claimed',
+  line: 'The baseline every later claim is held against, from frozen datasets in the repository.',
+  setup: 'OWASP CRS 4.25.2 in front of Juice Shop',
+  bars: [
+    { label: 'Attacks blocked, paranoia level 1', count: 954, of: 1054, tone: 'accent' },
+    { label: 'Attacks blocked, paranoia level 2', count: 1024, of: 1054, tone: 'accent' },
+    { label: 'Ordinary browsing blocked by mistake', count: 34, of: 214, tone: 'danger' },
+  ] satisfies { label: string; count: number; of: number; tone: Tone }[],
+  note: 'The Coraza-based engine blocks the same 954 and 1,024 attacks as the reference: no differences.',
+}
+
+export const about = {
+  word: 'Operator',
+  line: 'Security analyst. I learn how things break by building them, then measure whether the fix holds.',
+  facts: [
+    { label: 'Status', value: 'Open to work' },
+    { label: 'Focus', value: 'AI \u00d7 security, automation, Linux' },
+    { label: 'Building', value: 'ZAP-LABS and kortex-shield' },
+    { label: 'Exploring', value: 'LLMs for vulnerability discovery' },
+  ],
+  /** Path or link to a r\u00e9sum\u00e9. Leave empty and the button is not shown. */
+  resume: '',
 }
 
 export const contact = {

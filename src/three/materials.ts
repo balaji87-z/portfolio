@@ -37,8 +37,13 @@ const EDGE_FRAGMENT = /* glsl */ `
   totalEmissiveRadiance += uEdge * edgeLine;
 `
 
+// With `aLit` (one value per instance), a box can be lit up as a whole: brighter edges and a glow on its faces.
+const LIT_FRAGMENT = /* glsl */ `
+  totalEmissiveRadiance += uEdge * vLit * (edgeLine * 1.6 + 0.2);
+`
+
 /** The metal, with the edges of a `unitBox` lit in `color`. Works on instanced meshes too. */
-export function edgeLitMetal(color: string, studio: THREE.Texture | null, strength = 1.2) {
+export function edgeLitMetal(color: string, studio: THREE.Texture | null, { strength = 1.2, lit = false } = {}) {
   // Darker, and reflecting less of the studio, than the shell's panels: these are big flat
   // faces, and one that mirrors a studio light head-on would turn solid white.
   const uniforms = { uEdge: { value: new THREE.Color(color).multiplyScalar(strength) } }
@@ -52,13 +57,22 @@ export function edgeLitMetal(color: string, studio: THREE.Texture | null, streng
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aUnit;\nvarying vec3 vUnit;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvUnit = aUnit;')
+      .replace(
+        '#include <common>',
+        `#include <common>\nattribute vec3 aUnit;\nvarying vec3 vUnit;${lit ? '\nattribute float aLit;\nvarying float vLit;' : ''}`,
+      )
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvUnit = aUnit;${lit ? '\nvLit = aLit;' : ''}`)
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uEdge;\nvarying vec3 vUnit;')
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${EDGE_FRAGMENT}`)
+      .replace(
+        '#include <common>',
+        `#include <common>\nuniform vec3 uEdge;\nvarying vec3 vUnit;${lit ? '\nvarying float vLit;' : ''}`,
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>\n${EDGE_FRAGMENT}${lit ? LIT_FRAGMENT : ''}`,
+      )
   }
   // Three caches compiled shaders by this key; without it this could be handed the plain metal's.
-  material.customProgramCacheKey = () => 'edge-lit'
+  material.customProgramCacheKey = () => (lit ? 'edge-lit-each' : 'edge-lit')
   return material
 }

@@ -4,6 +4,7 @@ import { rise } from '../lib/rise'
 import { moveSpotlight } from '../lib/spotlight'
 import { toneScope } from '../lib/tone'
 import { Slide } from './Slide'
+import { Status } from './Status'
 
 function Stack({ items }: { items: string[] }) {
   return (
@@ -25,18 +26,21 @@ export function Feature({
   chapter,
   tone,
   project,
+  play,
   children,
 }: {
   chapter: string
   tone: Tone
   project: Project
+  /** Which object's controls and score to show under it. */
+  play: 'break' | 'secure'
   /** The diagram shown with the project. */
   children: ReactNode
 }) {
   return (
-    <Slide chapter={chapter} length={1.9}>
+    <Slide chapter={chapter} length={1.7}>
       <div
-        className={`${toneScope[tone]} mt-auto grid gap-4 lg:my-auto lg:grid-cols-[minmax(0,25rem)_1fr_minmax(0,25rem)] lg:items-center`}
+        className={`${toneScope[tone]} mt-auto grid gap-3 lg:my-auto lg:grid-cols-[minmax(0,25rem)_1fr_minmax(0,25rem)] lg:items-center lg:gap-4`}
       >
         <article
           onPointerMove={moveSpotlight}
@@ -83,7 +87,10 @@ export function Feature({
           </a>
         </article>
 
-        <div className="hidden lg:block" aria-hidden />
+        {/* Under the object on wide screens, above the card on narrow ones. */}
+        <div className="order-first self-end lg:order-none" {...rise(2)}>
+          <Status kind={play} />
+        </div>
 
         <aside
           onPointerMove={moveSpotlight}

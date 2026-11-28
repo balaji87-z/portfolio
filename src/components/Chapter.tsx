@@ -1,6 +1,7 @@
 import type { Tone } from '../content'
 import { rise } from '../lib/rise'
 import { toneText } from '../lib/tone'
+import { Decode } from './Decode'
 import { Slide } from './Slide'
 
 /** The opening of a chapter: one word of the motto, beside the object that stands for it. */
@@ -21,7 +22,7 @@ export function Opening({
   subject: string
 }) {
   return (
-    <Slide id={id} chapter={id} length={1.2}>
+    <Slide id={id} chapter={id} length={1.1}>
       <div className="mt-auto max-w-xl pb-6 lg:my-auto lg:pb-0">
         <p className="label" {...rise(0)}>
           <span className={toneText[tone]}>{index}</span> / 03
@@ -38,7 +39,7 @@ export function Opening({
         </p>
         <p className="label mt-9 flex items-center gap-3" {...rise(3)}>
           <span className="h-px w-10 bg-paper/30" aria-hidden />
-          {subject}
+          <Decode text={subject} />
         </p>
       </div>
     </Slide>

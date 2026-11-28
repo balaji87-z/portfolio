@@ -39,6 +39,21 @@
   body {
     min-height: 100svh;
     overflow-x: clip;
+    /* A sideways drag turns the object in view instead of selecting text or going back a page. */
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* While the entrance is up. */
+  html.locked {
+    overflow: hidden;
+  }
+
+  /* The ring drawn by script stands in for the pointer. */
+  html.cursor-on,
+  html.cursor-on * {
+    cursor: none !important;
   }
 
   ::selection {
@@ -105,6 +120,181 @@
       translate 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i, 0) * 90ms);
   }
 
+  /* The entrance. It lets a little of the scene through, so there is something to arrive at. */
+  .boot {
+    background: rgb(5 7 6 / 0.9);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    transition:
+      opacity 1s ease,
+      visibility 0s linear 1s;
+  }
+  .boot-leaving {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .boot button:disabled {
+    pointer-events: none;
+  }
+
+  /* Brackets in the corners of the screen, and a line of readouts up the left edge. */
+  .hud-corner {
+    position: absolute;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-color: rgb(255 255 255 / 0.28);
+  }
+  .hud-readout {
+    position: absolute;
+    left: 0.875rem;
+    top: 50%;
+    display: none;
+    gap: 1.5rem;
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+    translate: 0 -50%;
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: rgb(141 152 145 / 0.75);
+
+    @media (min-width: 1024px) {
+      display: flex;
+    }
+  }
+  .hud-readout b {
+    font-weight: 400;
+    color: rgb(238 242 239 / 0.8);
+  }
+
+  /* The pointer: a dot where it is and a ring that trails it. */
+  .cursor {
+    display: none;
+  }
+  html.cursor-on .cursor {
+    display: block;
+  }
+  .cursor-dot,
+  .cursor-ring,
+  .cursor-note {
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: transform;
+  }
+  .cursor-dot::after,
+  .cursor-ring::after {
+    content: '';
+    position: absolute;
+    border-radius: 9999px;
+    translate: -50% -50%;
+  }
+  .cursor-dot::after {
+    width: 4px;
+    height: 4px;
+    background: var(--color-paper);
+  }
+  .cursor-ring::after {
+    width: 30px;
+    height: 30px;
+    border: 1px solid rgb(255 255 255 / 0.5);
+    transition:
+      width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+      height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 0.3s ease,
+      background-color 0.3s ease;
+  }
+  /* Over something in the scene that can be clicked. */
+  .cursor-aim::after {
+    width: 46px;
+    height: 46px;
+    border-color: var(--color-paper);
+  }
+  [data-cursor='link'] .cursor-ring::after {
+    width: 54px;
+    height: 54px;
+    border-color: transparent;
+    background: rgb(255 255 255 / 0.14);
+  }
+  [data-cursor='drag'] .cursor-ring::after {
+    width: 18px;
+    height: 18px;
+    border-color: var(--color-paper);
+  }
+  .cursor-card {
+    min-width: 11rem;
+    max-width: 16rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: 0.75rem;
+    background: rgb(9 12 11 / 0.86);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  /* Under a project's object: what you can do to it, and the score. */
+  .status {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    line-height: 1.6;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-mute);
+  }
+  .status span {
+    max-width: 22rem;
+  }
+  .status b {
+    padding: 0.3rem 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--tone, #fff) 45%, transparent);
+    border-radius: 9999px;
+    font-weight: 400;
+    color: var(--color-paper);
+    font-variant-numeric: tabular-nums;
+  }
+  .status i {
+    font-style: normal;
+    color: var(--color-mute);
+  }
+
+  /* The sound button: four bars that move while sound is on and lie flat when it is off. */
+  .sound-bars {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 0.875rem;
+  }
+  .sound-bars i {
+    width: 2px;
+    height: 100%;
+    border-radius: 1px;
+    background: currentColor;
+    transform-origin: 50% 50%;
+    animation: sound-bar 1.1s ease-in-out infinite;
+  }
+  .sound-bars i:nth-child(2) {
+    animation-delay: -0.35s;
+  }
+  .sound-bars i:nth-child(3) {
+    animation-delay: -0.7s;
+  }
+  .sound-bars i:nth-child(4) {
+    animation-delay: -0.2s;
+  }
+  .sound-off .sound-bars i {
+    animation: none;
+    scale: 1 0.18;
+    opacity: 0.6;
+  }
+
   /* The stops down the right edge. */
   .rail-stop {
     display: flex;
@@ -137,6 +327,7 @@
     background: var(--color-paper);
   }
   [data-chapter='top'] [data-stop='top'] .rail-tick,
+  [data-chapter='about'] [data-stop='about'] .rail-tick,
   [data-chapter='contact'] [data-stop='contact'] .rail-tick {
     width: 1.75rem;
     background: var(--color-paper);
@@ -459,6 +650,15 @@
   }
 }
 
+@keyframes sound-bar {
+  0%,
+  100% {
+    scale: 1 0.3;
+  }
+  50% {
+    scale: 1 1;
+  }
+}
 @keyframes scroll-cue {
   0% {
     translate: -100% 0;
@@ -530,6 +730,7 @@
     translate: none;
   }
   .scroll-cue::after,
+  .sound-bars i,
   .lab-cell,
   .lab-cell::after,
   .request {

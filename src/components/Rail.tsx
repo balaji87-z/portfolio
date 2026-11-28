@@ -3,6 +3,7 @@ import { hero } from '../content'
 const STOPS = [
   { href: '#top', label: 'Start', chapter: 'top' },
   ...hero.words.map((word) => ({ href: word.href, label: word.text, chapter: word.href.slice(1) })),
+  { href: '#about', label: 'About', chapter: 'about' },
   { href: '#contact', label: 'Contact', chapter: 'contact' },
 ]
 

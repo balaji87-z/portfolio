@@ -1,5 +1,6 @@
 import { useEffect, useMemo, type ReactNode } from 'react'
 import * as THREE from 'three'
+import { glowTexture } from '../textures'
 
 const BEAM_VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -20,25 +21,10 @@ const BEAM_FRAGMENT = /* glsl */ `
   void main() {
     // Brightest at the foot, gone by the top. It is there to be seen from a distance, so it
     // fades out as the camera arrives.
-    float far = smoothstep(16.0, 44.0, vDistance);
-    gl_FragColor = vec4(uColor, pow(1.0 - vUv.y, 2.2) * 0.55 * far);
+    float far = smoothstep(30.0, 52.0, vDistance);
+    gl_FragColor = vec4(uColor, pow(1.0 - vUv.y, 2.2) * 0.4 * far);
   }
 `
-
-/** A soft round falloff, for the light an object throws on the ground. */
-function poolTexture() {
-  const size = 128
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = size
-  const context = canvas.getContext('2d')!
-  const gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
-  gradient.addColorStop(0, 'rgba(255,255,255,1)')
-  gradient.addColorStop(0.35, 'rgba(255,255,255,0.4)')
-  gradient.addColorStop(1, 'rgba(255,255,255,0)')
-  context.fillStyle = gradient
-  context.fillRect(0, 0, size, size)
-  return new THREE.CanvasTexture(canvas)
-}
 
 const BEAM_HEIGHT = 90
 
@@ -58,7 +44,7 @@ export function Site({
   plinth?: boolean
   children: ReactNode
 }) {
-  const pool = useMemo(() => poolTexture(), [])
+  const pool = useMemo(() => glowTexture(), [])
   useEffect(() => () => pool.dispose(), [pool])
   const uniforms = useMemo(() => ({ uColor: { value: new THREE.Color(color) } }), [color])
 

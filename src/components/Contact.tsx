@@ -1,5 +1,6 @@
 import { contact, site } from '../content'
 import { rise } from '../lib/rise'
+import { Decode } from './Decode'
 import { Rich } from './Rich'
 import { Slide } from './Slide'
 
@@ -14,7 +15,7 @@ export function Contact() {
     <Slide id="contact" chapter="contact" length={1}>
       <div className="flex flex-1 flex-col items-center justify-center text-center">
         <p className="label" {...rise(0)}>
-          Contact
+          <Decode text="Contact" />
         </p>
 
         <h2

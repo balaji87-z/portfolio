@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { session, spin } from '../../lib/session'
 import { pointerState } from '../../lib/store'
 import { Core } from '../Core'
 import { Orbits } from '../Orbits'
@@ -158,9 +159,9 @@ export function Shell() {
   const rings = useRef<THREE.Group>(null!)
 
   const geometry = useMemo(() => shellGeometry(), [])
-  // On load the shell starts as scattered panels and pulls itself together.
+  // The shell waits as scattered panels and pulls itself together once the visitor enters.
   const intro = useMemo(
-    () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1.15),
+    () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1.25),
     [],
   )
   const material = useMemo(() => shellMaterial(intro), [intro])
@@ -172,6 +173,7 @@ export function Shell() {
     ndc: new THREE.Vector2(),
     ray: new THREE.Ray(),
     inverse: new THREE.Matrix4(),
+    world: new THREE.Vector3(),
   })
 
   useFrame((state, delta) => {
@@ -180,14 +182,16 @@ export function Shell() {
     const g = group.current
     const loose = stateAt(LOOSE)
 
-    g.rotation.y += dt * (0.16 + pace.speed * 2)
+    const near = state.camera.position.distanceToSquared(g.getWorldPosition(scratch.world)) < 400
+    g.rotation.y += dt * (0.16 + pace.speed * 2) + (near ? spin.velocity * dt : 0)
     g.rotation.x = THREE.MathUtils.damp(g.rotation.x, pointerState.y * -0.25, 3, dt)
     g.rotation.z = THREE.MathUtils.damp(g.rotation.z, pointerState.x * -0.12, 3, dt)
     rings.current.rotation.z += dt * 0.1
     rings.current.rotation.x += dt * 0.06
 
     const u = shell.current.material.userData.uniforms as ShellUniforms
-    const opening = intro * (1 - smooth(THREE.MathUtils.clamp((state.clock.elapsedTime - 0.4) / 2.2, 0, 1)))
+    const since = session.entered ? (performance.now() - session.enteredAt) / 1000 : 0
+    const opening = intro * (1 - smooth(THREE.MathUtils.clamp((since - 0.9) / 2.6, 0, 1)))
     u.uTime.value = state.clock.elapsedTime
     u.uShatter.value = THREE.MathUtils.damp(u.uShatter.value, loose + pace.speed * 0.12 + opening, 5, dt)
 

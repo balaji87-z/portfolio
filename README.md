@@ -26,30 +26,37 @@ Set `email` in `site` to turn the contact button into a mail link; while it is e
 
 ## How it fits together
 
-The whole page is one 3D world: a valley between mountains, at night, with snow falling. Five objects stand in it, one per part of the motto, and scrolling flies the camera from each to the next. The page itself has no content that scrolls. What it says is fixed over the scene and fades in while the camera rests at a stop.
+The whole page is one 3D world and one story: a break-in. You fly up a valley to a fortress, the first project blows a hole in its wall, you cross the hall of machines inside, pass the gate, and end in the vault. Scrolling moves the camera; the page itself has no content that scrolls. What it says is fixed over the scene and is written out while the camera rests at a stop.
 
-| Stop | Object | What happens there |
+| Stop | What is there | What you can do |
 | --- | --- | --- |
-| Hero | A sealed shell of panels | Panels work loose as the camera leaves |
-| **Break** (ZAP-LABS) | A block of containers | Bursts apart as the camera comes round to the project |
-| **Build** (the stack) | Four layers | Hang loose, then settle into a stack |
-| **Secure** (kortex-shield) | A shield | Hangs in pieces, then closes; attacks glance off it |
-| Contact | Rings | Turn like a gyroscope, then come to rest around the headline |
+| Hero | A sealed shell of panels, outside the wall | Drag to turn it |
+| **Break** (ZAP-LABS) | A block of twenty cubes in a glass case, one cube per lab. The glass shatters, the block bursts and takes the wall with it | Point at a cube to see which lab it is, click to capture its flag |
+| Proof | A screen showing pages from ZAP-LABS itself | |
+| **Build** (the stack) | Four layers that settle into a stack as a glass case closes round them | Drag to turn it |
+| **Secure** (kortex-shield) | A shield that closes into a gate. Requests stream through it: ordinary ones pass on to the vault, attacks stop | Click to fire an attack at it; the blocked and passed counts are live |
+| Proof | A screen with the measured baseline from the kortex-shield repository | |
+| About, Contact | Through the vault door: rings that come to rest around the headline | |
+
+Every object gathers out of particles as the camera approaches. In flight there are speed streaks, the camera banks into turns and the wind rises; on arrival the background drops out of focus.
 
 | Path | What it does |
 | --- | --- |
-| `src/three/journey.ts` | The flight: where each object stands (`SITES`) and one camera position per stop (`SHOTS`). |
-| `src/three/world/` | The world: `terrain.ts` builds the valley so that it passes under every object, `Landscape.tsx` has the ground, sky and snow, `Rig.tsx` moves the camera, `Site.tsx` is the plinth, ground light and beacon under an object. |
-| `src/three/objects/` | One file per object: `Shell`, `Range` (Break), `Stack` (Build), `Shield` (Secure), `Portal` (contact). |
-| `src/three/Scene.tsx` | The canvas: the studio lighting the metal reflects, the bloom pass, and everything above put together. |
-| `src/components/Slide.tsx` | One stop: an empty section whose height is how much scrolling it takes to reach the next stop, and the fixed copy shown there. |
-| `src/lib/store.ts` | Tracks scroll position and the pointer, shares them with the scene, and fades each stop's copy in and out. |
-| `src/lib/motion.ts` | Smooth scrolling (Lenis) and the hero's entrance (GSAP). |
-| `src/components/Feature.tsx` | A project: its numbers and tech stack, on either side of its object. |
-| `src/components/Diagrams.tsx` | The live diagrams beside each project: labs per vulnerability class, and requests meeting the firewall. |
+| `src/three/journey.ts` | The flight: where everything stands (`SITES`, `SCREENS`, `FORT`) and one camera position per stop (`SHOTS`). |
+| `src/three/world/` | The world: `terrain.ts` and `Landscape.tsx` (valley, sky, snow), `Fortress.tsx` and `arch.ts` (wall, hall, racks, vault), `Rig.tsx` (camera), `Streaks.tsx`, `CursorLight.tsx`, `Site.tsx` (plinth and beacon under an object). |
+| `src/three/objects/` | One file per object: `Shell`, `Range` (Break), `Stack` (Build), `Shield` (Secure), `Portal` (vault). |
+| `src/three/parts/` | Shared parts: `GlassCase`, `Swarm` (the particles an object gathers from), `Screen` (the proof screens). |
+| `src/three/Effects.tsx`, `focus.ts` | Bloom, depth of field, and the governor that lowers quality when the frame rate drops. |
+| `src/lib/quality.ts` | The three quality tiers. Force one with `?quality=low`, `medium` or `high`; add `?fps` to see the frame rate. |
+| `src/lib/session.ts` | What the visitor has done: entered, captured labs, the gate's counts. |
+| `src/lib/sound.ts` | All sound, made from oscillators and noise, so there are no audio files. |
+| `src/lib/store.ts` | Scroll position and pointer, shared with the scene; fades each stop's copy in and out; turns clicks and drags on the scene into actions. |
+| `src/components/` | The copy for each stop (`Slide.tsx` is one stop), plus the entrance (`Boot`), readouts (`Hud`), pointer (`Cursor`) and score (`Status`). |
 | `src/index.css` | Theme colours and fonts (`@theme`), plus the glass card, button and diagram styles. |
 
-Adding a stop: add a `Slide` to the page, and a matching entry to `SHOTS` (and to `STAGE`) in `src/three/journey.ts`, in page order. Every stop has to fit on one screen, because nothing on it scrolls.
+Adding a stop: add a `Slide` to the page, and a matching entry to `SHOTS` and `STAGE` in `src/three/journey.ts`, in page order. Every stop has to fit on one screen, because nothing on it scrolls.
+
+The numbers on the kortex-shield screen (`results` in `src/content.ts`) are counts from that repository's `docs/baseline-*.md`; update them there when the baseline changes. To add a résumé button, set `about.resume` to its path or link. The ZAP-LABS pictures are in `public/proof/`.
 
 ## Stack
 

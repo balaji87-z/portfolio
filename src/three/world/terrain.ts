@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import { seeded, SITES, smooth } from '../journey'
+import { FORT, seeded, SITES, smooth } from '../journey'
 
-// The ground: a valley that winds from one object to the next, with mountains on both sides and
-// a summit closing it off behind the last one.
+// The ground: a valley that leads up to the fortress, with mountains on both sides and a summit
+// behind it.
 
 const SIZE = 256
 const lattice = (() => {
@@ -58,7 +58,13 @@ export function valleyX(z: number) {
 
 const LAST = STOPS[STOPS.length - 1].z
 
+/** The far end of the fortress: the back of the round chamber. */
+const FORT_END = FORT.chamber[2] - FORT.chamberRadius - 4
+
 export function heightAt(x: number, z: number) {
+  // The fortress has a floor of its own; the ground under it is sunk out of sight.
+  if (z < FORT.wallZ - 1 && z > FORT_END && Math.abs(x) < FORT.halfWidth + 2) return -3
+
   const side = Math.abs(x - valleyX(z))
   const wall = ramp(10, 64, side)
   // Folding the noise about its middle turns its soft hills into sharp ridges.
