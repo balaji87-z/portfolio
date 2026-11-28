@@ -26,18 +26,21 @@ Set `email` in `site` to turn the contact button into a mail link; while it is e
 
 ## How it fits together
 
-The page follows the motto: a hero, then **Break** (ZAP-LABS), **Build** (the stack) and **Secure** (kortex-shield), then contact. Each word has a colour (red, amber, green) that the light inside the 3D shell takes on as it shatters, reassembles and seals.
+The page follows the motto: a hero, then **Break** (ZAP-LABS), **Build** (the stack) and **Secure** (kortex-shield), then contact. Each word has a colour (red, amber, green) and its own 3D object, and scrolling flies the camera from one to the next: a sealed shell for the hero, a block of containers that bursts for Break, layers that settle into a stack for Build, a shield that closes for Secure, and a set of rings that come to rest around the contact headline.
 
 | Path | What it does |
 | --- | --- |
-| `src/three/Scene.tsx` | The 3D scene: a shell of separate polished-metal panels around a glowing core, lit by a small baked studio and rendered through a bloom pass. Panels lift under the cursor. `POSES` has one entry per stage and sets where the shell sits, its size, the colour of its inner light and how shattered it is. |
+| `src/three/Scene.tsx` | The canvas: a small baked studio for the metal to reflect, the dust the camera flies through, the bloom pass, and the five objects. |
+| `src/three/objects/` | One file per object: `Shell` (hero), `Range` (Break), `Stack` (Build), `Shield` (Secure), `Portal` (contact). Each has a `KEYS` list saying where it is, how big it is and what state it is in at which stage. |
+| `src/three/journey.ts` | The flight: stage numbers, and `fly`, which moves an object between its keys as the page scrolls. |
+| `src/three/materials.ts`, `Core.tsx`, `Orbits.tsx` | Shared parts: the polished metal, boxes with lit edges, the light inside an object, and the thin rings around it. |
 | `src/lib/store.ts` | Tracks scroll progress, the current section and the pointer, and shares them with the scene. |
 | `src/lib/motion.ts` | Smooth scrolling (Lenis) and scroll animations (GSAP ScrollTrigger). |
 | `src/components/Feature.tsx` | A motto section built around one project, with its numbers and tech stack. |
 | `src/components/Diagrams.tsx` | The live diagrams beside each project: labs per vulnerability class, and requests meeting the firewall. |
 | `src/index.css` | Theme colours and fonts (`@theme`), plus the glass card, button and diagram styles. |
 
-Each chapter is two stages, its opening and its content (`src/components/Chapter.tsx`). Adding a page section: give its outer element `data-stage` and add a matching entry to `POSES`, in page order.
+Each chapter is two stages, its opening and its content (`src/components/Chapter.tsx`). Adding a page section: give its outer element `data-stage`, add it to `STAGE` in `src/three/journey.ts` in page order, and give it an object whose keys arrive at that stage.
 
 Elements animate on scroll through a `data-anim` attribute: `reveal` (fade up) or `stagger` (children fade up in turn).
 
