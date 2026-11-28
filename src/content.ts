@@ -1,7 +1,11 @@
 // Everything the site says lives here.
 // Wrap a word in *asterisks* to set it in the accent colour.
 
+// The résumé at the top of the repository. Replace that file, keeping its name, to update the site.
+import resumeFile from '../Kavinharish_resume.docx?url'
+
 const GITHUB = 'https://github.com/balaji87-z'
+const LINKEDIN = 'https://www.linkedin.com/in/kavinharish-d-4818932a1'
 const EMAIL = 'kavinharish07@gmail.com'
 
 /** The colour each part of the motto carries, on the page and on the 3D shell. */
@@ -14,8 +18,11 @@ export const site = {
   /** Leave empty and the contact button links to GitHub instead. */
   email: EMAIL,
   github: GITHUB,
+  /** Leave empty and the LinkedIn button is not shown. */
+  linkedin: LINKEDIN,
   socials: [
     { label: 'GitHub', href: GITHUB },
+    { label: 'LinkedIn', href: LINKEDIN },
     { label: 'Email', href: `mailto:${EMAIL}` },
   ],
 }
@@ -181,7 +188,9 @@ export const about = {
     { label: 'Exploring', value: 'LLMs for vulnerability discovery' },
   ],
   /** Path or link to a r\u00e9sum\u00e9. Leave empty and the button is not shown. */
-  resume: '',
+  resume: resumeFile,
+  /** The name the downloaded file gets. */
+  resumeName: 'Kavin-Harish-Resume.docx',
 }
 
 export const contact = {

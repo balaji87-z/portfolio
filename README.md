@@ -22,6 +22,8 @@ The share preview shown when the link is posted somewhere is `public/og.jpg` (12
 
 All copy lives in [`src/content.ts`](src/content.ts): name, the motto, both projects with their numbers and tech stacks, the stack list, email and social links. Wrap a word in `*asterisks*` to set it in the accent colour.
 
+The résumé button downloads `Kavinharish_resume.docx` from the top of the repository; replace that file, keeping its name, and the next deploy serves the new one.
+
 Set `email` in `site` to turn the contact button into a mail link; while it is empty the button points to GitHub.
 
 ## How it fits together
