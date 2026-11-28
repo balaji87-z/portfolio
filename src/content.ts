@@ -1,8 +1,7 @@
 // Everything the site says lives here.
 // Wrap a word in *asterisks* to set it in the accent colour.
 
-// The résumé at the top of the repository. Replace that file, keeping its name, to update the site.
-import resumeFile from '../Kavinharish_resume.docx?url'
+// Links to files and pages of this site are written relative to its front page.
 
 const GITHUB = 'https://github.com/balaji87-z'
 const LINKEDIN = 'https://www.linkedin.com/in/kavinharish-d-4818932a1'
@@ -15,6 +14,7 @@ export const site = {
   name: 'Kavin Harish',
   initials: 'KH',
   role: 'Security Analyst',
+  location: 'Madurai, India',
   /** Leave empty and the contact button links to GitHub instead. */
   email: EMAIL,
   github: GITHUB,
@@ -47,6 +47,8 @@ export type Project = {
   stack: string[]
   href: string
   linkLabel: string
+  /** The page that tells how it was built. Its text is in writeups.ts. */
+  writeup: string
 }
 
 export const breakSection = {
@@ -77,6 +79,7 @@ export const breakSection = {
     ],
     href: 'https://zaplabs.me',
     linkLabel: 'zaplabs.me',
+    writeup: 'writeups/zap-labs/',
   } satisfies Project,
   /** What the screen in the scene shows, and what is said beside it. */
   proof: {
@@ -159,6 +162,7 @@ export const secureSection = {
     ],
     href: `${GITHUB}/kortex-shield`,
     linkLabel: 'View on GitHub',
+    writeup: 'writeups/kortex-shield/',
   } satisfies Project,
 }
 
@@ -188,9 +192,37 @@ export const about = {
     { label: 'Exploring', value: 'LLMs for vulnerability discovery' },
   ],
   /** Path or link to a r\u00e9sum\u00e9. Leave empty and the button is not shown. */
-  resume: resumeFile,
-  /** The name the downloaded file gets. */
-  resumeName: 'Kavin-Harish-Resume.docx',
+  resume: 'Kavin-Harish-Resume.pdf',
+}
+
+/** The one-page summary for readers in a hurry. */
+export const summary = {
+  href: 'summary/',
+  label: 'Summary',
+}
+
+/** From the r\u00e9sum\u00e9. Shown on the summary page. */
+export const background = {
+  internships: [
+    { role: 'Cyber Security Instructor', at: 'Cybernaut EdTech', place: 'Karur, Tamil Nadu', when: 'June 2026 \u2013 Present' },
+    { role: 'Security Analyst', at: 'Purplematics', place: 'Madurai, Tamil Nadu', when: 'March 2026 \u2013 April 2026' },
+    { role: 'Threat Hunting', at: 'Cyber Sapiens', place: 'Bangalore, Karnataka', when: 'December 2023 \u2013 June 2024' },
+  ],
+  education: [
+    {
+      role: 'B.E. Cyber Security',
+      at: 'Paavai Engineering College (Autonomous)',
+      place: 'Namakkal \u00b7 CGPA 7.70',
+      when: '2023 \u2013 2027',
+    },
+  ],
+  certificates: [
+    { name: 'Certified Cybersecurity Educator Professional (CCEP)', by: 'Red Team Leaders Academy' },
+    { name: 'Certified Ethical Hacker', by: 'Cyber Sapiens' },
+    { name: 'Cyber Security and Threat Hunting', by: 'Cyber Sapiens' },
+    { name: 'Ethical Hacking Essentials', by: 'EC-Council' },
+    { name: 'Learn The Art of Hacking Through Programming (LAHTP)', by: 'Selfmade Ninja Academy \u00b7 ongoing' },
+  ],
 }
 
 export const contact = {

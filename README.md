@@ -22,7 +22,18 @@ The share preview shown when the link is posted somewhere is `public/og.jpg` (12
 
 All copy lives in [`src/content.ts`](src/content.ts): name, the motto, both projects with their numbers and tech stacks, the stack list, email and social links. Wrap a word in `*asterisks*` to set it in the accent colour.
 
-The résumé button downloads `Kavinharish_resume.docx` from the top of the repository; replace that file, keeping its name, and the next deploy serves the new one.
+The résumé button opens `public/Kavin-Harish-Resume.pdf`. `Kavinharish_resume.docx` at the top of the repository is its editable source: after changing it, export a PDF from Word over the one in `public/`.
+
+## The plain pages
+
+Not everyone has time for a fly-through, and a search engine can't take one. So the site also has three ordinary pages with no script on them:
+
+| Page | What it is |
+| --- | --- |
+| `summary/` | Who, both projects, internships, education, certificates and contact, on one page. Linked from the entrance screen. |
+| `writeups/zap-labs/`, `writeups/kortex-shield/` | How each project is built and how it is checked. Linked from each project card. |
+
+Their text is in [`src/content.ts`](src/content.ts) and [`src/writeups.ts`](src/writeups.ts); [`src/pages/`](src/pages) turns it into HTML, and the plugin in `vite.config.ts` writes the files, along with `sitemap.xml`, at build time. The same plugin gives the front page a short text version for readers that run no script, and structured data for search engines.
 
 Set `email` in `site` to turn the contact button into a mail link; while it is empty the button points to GitHub.
 

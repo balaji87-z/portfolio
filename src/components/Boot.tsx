@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { site } from '../content'
+import { site, summary } from '../content'
 
 const STEPS = ['Load typefaces', 'Load the scene', 'Start the renderer', 'Warm up shaders']
 
@@ -104,6 +104,12 @@ export function Boot({
           </button>
         </div>
         <p className="mt-6 text-sm text-mute">Scroll to fly. Drag to turn what you find. Press to break it.</p>
+        <p className="mt-8 border-t border-line pt-5 text-sm text-mute">
+          Short on time?{' '}
+          <a href={summary.href} className="link-line text-paper">
+            Read the one-page summary <span aria-hidden>→</span>
+          </a>
+        </p>
       </div>
     </div>
   )

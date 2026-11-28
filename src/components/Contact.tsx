@@ -1,4 +1,4 @@
-import { contact, site } from '../content'
+import { contact, site, summary } from '../content'
 import { rise } from '../lib/rise'
 import { Decode } from './Decode'
 import { Rich } from './Rich'
@@ -49,6 +49,11 @@ export function Contact() {
               </a>
             </li>
           ))}
+          <li>
+            <a href={summary.href} className="link-line text-paper/80 hover:text-paper">
+              {summary.label}
+            </a>
+          </li>
         </ul>
         <a href="#top" className="link-line text-paper/80 hover:text-paper">
           Back to top ↑

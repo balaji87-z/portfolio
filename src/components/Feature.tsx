@@ -79,12 +79,18 @@ export function Feature({
             <p className="mt-2 text-sm leading-relaxed text-paper/80">{project.stack.join(' \u00b7 ')}</p>
           </div>
 
-          <a href={project.href} className="btn btn-primary mt-5 self-start sm:mt-7">
-            {project.linkLabel}
-            <span className="btn-icon" aria-hidden>
-              ↗
-            </span>
-          </a>
+          <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 sm:mt-7">
+            <a href={project.href} className="btn btn-primary">
+              {project.linkLabel}
+              <span className="btn-icon" aria-hidden>
+                ↗
+              </span>
+            </a>
+            <a href={project.writeup} className="btn h-[3.25rem] px-5">
+              Write-up
+              <span aria-hidden>→</span>
+            </a>
+          </div>
         </article>
 
         {/* Under the object on wide screens, above the card on narrow ones. */}

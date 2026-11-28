@@ -1,0 +1,234 @@
+<!doctype html>
+<!--
+  The résumé as a page. public/Kavin-Harish-Resume.pdf is this file printed from Chrome
+  (Print, Save as PDF, no headers and footers). Kavinharish_resume.docx at the top of the
+  repository has the same text for editing in Word; keep the two in step.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Kavin Harish D — Résumé</title>
+    <style>
+      @page {
+        size: Letter;
+        margin: 0.5in;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html {
+        font: 11pt/1.24 'Times New Roman', Times, serif;
+        color: #000;
+      }
+      body {
+        max-width: 7.5in;
+        margin: 0 auto;
+      }
+      a {
+        color: #0000ff;
+      }
+      h1 {
+        font-size: 20pt;
+        text-align: center;
+      }
+      .contact {
+        margin-top: 3pt;
+        font-size: 12pt;
+        line-height: 1.45;
+        text-align: center;
+      }
+      h2 {
+        margin-top: 9pt;
+        padding-top: 7pt;
+        border-top: 0.75pt solid #000;
+        font-size: 13pt;
+        color: #528135;
+        break-after: avoid;
+      }
+      h2:first-of-type {
+        border-top: 0;
+        padding-top: 0;
+      }
+      /* Starts the second page, so no section is split across the two. */
+      h2.page {
+        break-before: page;
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+      }
+      h2 + * {
+        margin-top: 3pt;
+      }
+      section {
+        padding-left: 0.2in;
+      }
+      h3 {
+        margin-top: 2pt;
+        font-size: 11pt;
+        color: #5b9bd2;
+        break-after: avoid;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.3in;
+      }
+      .row > :last-child {
+        white-space: nowrap;
+      }
+      .project {
+        margin-top: 7pt;
+        font-weight: bold;
+        color: #4f81bc;
+      }
+      .project:first-child {
+        margin-top: 3pt;
+      }
+      .item {
+        margin-top: 4pt;
+        break-inside: avoid;
+      }
+      ul {
+        margin: 2pt 0 2pt 0.32in;
+      }
+      li {
+        margin-top: 1.5pt;
+        padding-left: 0.04in;
+      }
+      .skills p {
+        margin-top: 1.5pt;
+        padding-left: 0.12in;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>KAVIN HARISH D</h1>
+    <p class="contact">
+      Cyber Security Analyst | Madurai- 625218 | Tamil Nadu, India<br />
+      <a href="mailto:kavinharish07@gmail.com">kavinharish07@gmail.com</a> |
+      <a href="https://www.linkedin.com/in/kavinharish-d-4818932a1">linkedin.com/in/kavinharish-d-4818932a1</a>
+    </p>
+
+    <h2>Objective</h2>
+    <p>
+      Motivated cybersecurity professional with hands-on experience in penetration testing, vulnerability assessment,
+      web application security, and network analysis. Passionate about identifying security vulnerabilities, analyzing
+      potential threats, and implementing effective security solutions to strengthen digital infrastructures through
+      ethical security practices.
+    </p>
+
+    <h2>Education</h2>
+    <section>
+      <p class="row"><span>Bachelor of Engineering – Cyber Security</span><span>2023-2027</span></p>
+      <p>Paavai Engineering College (Autonomous), Namakkal CGPA 7.70.</p>
+    </section>
+
+    <h2>Project</h2>
+    <section>
+      <p class="row project"><span>ZAP-LABS – Web Security Training Platform</span><span>2026</span></p>
+      <p><b>Role:</b> Cybersecurity &amp; Full-Stack Developer</p>
+      <ul>
+        <li>
+          Developed a self-hosted web security training platform with 20 vulnerable web-application labs covering SQL
+          Injection, XSS, IDOR, privilege escalation, file upload, directory traversal, SSRF, JWT, and business-logic
+          vulnerabilities.
+        </li>
+        <li>
+          Implemented Docker-based per-user lab environments, randomized flags, multi-level security challenges,
+          automated scoring, hints, walkthroughs, and isolated lab instances for hands-on security testing.
+        </li>
+        <li>
+          Built automated 119/119 smoke-test validation, integrating Fastify, React, Docker, Supabase, and security
+          testing tools to verify exploitation and defensive controls across lab tiers.
+        </li>
+      </ul>
+      <p>
+        <b>Technologies:</b> React, TypeScript, Node.js, Fastify, Docker, Dockerode, Supabase, PostgreSQL, Burp Suite,
+        SQLMap, Nmap, OWASP Security
+      </p>
+
+      <p class="row project"><span>Kortex Shield – Web Application Firewall (WAF)</span><span>2025 – Present</span></p>
+      <p><b>Role:</b> Cybersecurity Engineer</p>
+      <ul>
+        <li>
+          Built a web application firewall to a measurable standard: a Go reverse proxy on Coraza v3 and the OWASP Core
+          Rule Set, with a request-framing gate, enforced body-size limits and a per-request time budget.
+        </li>
+        <li>
+          Built the evaluation harness first: frozen datasets of 1,054 attack samples across 4 attack families plus
+          recorded benign traffic, with every rate reported with its count and a 95% interval.
+        </li>
+        <li>
+          Measured the ModSecurity + OWASP CRS baseline in front of OWASP Juice Shop (954/1,054 attacks blocked at
+          paranoia level 1, 1,024/1,054 at level 2) and verified the engine blocks the same attack sets.
+        </li>
+      </ul>
+      <p><b>Technologies:</b> Go, Python, Coraza, ModSecurity, OWASP CRS, Nginx, Docker Compose, Playwright, pytest</p>
+    </section>
+
+    <h2 class="page">Skills</h2>
+    <section class="skills">
+      <h3>Technical Skills</h3>
+      <p>
+        <b>Cybersecurity:</b> VAPT | Penetration Testing | Web Security | Vulnerability Assessment | Security Monitoring
+      </p>
+      <p><b>Programming:</b> Python | Bash | C++ | PHP | Java | HTML | CSS | SQL</p>
+      <p><b>Platforms &amp; Environments:</b> Kali Linux | Windows | Docker | GitHub</p>
+      <p>
+        <b>API Security:</b> REST APIs | API Authentication | API Authorization | HTTP Methods | JSON | JWT | API
+        Endpoint Testing | Burp Suite
+      </p>
+      <p>
+        <b>AI &amp; Machine Learning:</b> Machine Learning | Transformer Models | BERT | PyTorch | Hugging Face
+        Transformers | Model Training | Tokenization
+      </p>
+      <h3>Soft Skills</h3>
+      <p>
+        Analytical Resilience | Technical Curiosity | Adaptive Problem Solving | Ethical Mindset | Strategic Thinking |
+        CTF Player
+      </p>
+    </section>
+
+    <h2>Internships</h2>
+    <section>
+      <div class="item">
+        <p class="row"><b>Cyber Security Instructor</b><span>June 2026 – Ongoing</span></p>
+        <p>Cybernaut EdTech, Karur, Tamil Nadu.</p>
+      </div>
+      <div class="item">
+        <p class="row"><b>Security Analyst</b><span>March 2026 – April 2026</span></p>
+        <p>Purplematics, Madurai, Tamil Nadu.</p>
+      </div>
+      <div class="item">
+        <p class="row"><b>Threat Hunting</b><span>December 2023 – June 2024</span></p>
+        <p>Cyber Sapiens, Bangalore, Karnataka.</p>
+      </div>
+    </section>
+
+    <h2>Certificates &amp; Licenses</h2>
+    <section>
+      <div class="item">
+        <p><b>Learn The Art of Hacking Through Programming (LAHTP) – Ongoing</b></p>
+        <p>Selfmade Ninja Academy.</p>
+      </div>
+      <div class="item">
+        <p><b>Certified Cybersecurity Educator Professional (CCEP)</b></p>
+        <p>Red Team Leaders Academy.</p>
+      </div>
+      <div class="item">
+        <p><b>Certified Ethical Hacker.</b></p>
+        <p>Cyber Sapiens.</p>
+      </div>
+      <div class="item">
+        <p><b>Cyber Security And Threat Hunting</b></p>
+        <p>Cyber Sapiens.</p>
+      </div>
+      <div class="item">
+        <p><b>Ethical Hacking Essential</b></p>
+        <p>EC Council</p>
+      </div>
+    </section>
+  </body>
+</html>

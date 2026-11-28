@@ -33,7 +33,7 @@ export function About() {
 
         <div className="mt-7 flex flex-wrap gap-3" {...rise(4)}>
           {about.resume && (
-            <a href={about.resume} download={about.resumeName} className="btn btn-primary">
+            <a href={about.resume} className="btn btn-primary">
               Résumé
               <span className="btn-icon" aria-hidden>
                 ↓

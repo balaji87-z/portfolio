@@ -36,6 +36,21 @@
     font-size: clamp(12px, 2.08svh, 16px);
   }
 
+  /* The plain pages (summary, write-ups) are ordinary documents: they scroll, at the reader's own
+     text size, and their text can be selected. */
+  html.doc {
+    font-size: 100%;
+    background:
+      radial-gradient(70rem 36rem at 50% -12rem, rgb(82 245 155 / 0.075), transparent 70%),
+      var(--color-ink);
+    background-repeat: no-repeat;
+  }
+  html.doc body {
+    touch-action: auto;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
   body {
     min-height: 100svh;
     overflow-x: clip;
