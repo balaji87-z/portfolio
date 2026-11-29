@@ -19,6 +19,7 @@ export function Screen({
   toward,
   color,
   images,
+  video,
   draw,
 }: {
   at: [number, number, number]
@@ -27,6 +28,8 @@ export function Screen({
   toward: [number, number, number]
   color: string
   images?: string[]
+  /** A recording to play while the camera is here, and the still to show until it does. */
+  video?: { src: string; webm: string; poster: string }
   /** Draws the screen's contents on a canvas, for a screen with no pictures. */
   draw?: (context: CanvasRenderingContext2D, width: number, height: number) => void
 }) {
@@ -37,7 +40,7 @@ export function Screen({
   const textures = useMemo(() => {
     if (images) {
       const loader = new THREE.TextureLoader()
-      return images.map((url) => {
+      return (video ? [video.poster] : images).map((url) => {
         const texture = loader.load(url)
         texture.colorSpace = THREE.SRGBColorSpace
         texture.anisotropy = 4
@@ -52,8 +55,21 @@ export function Screen({
     texture.colorSpace = THREE.SRGBColorSpace
     texture.anisotropy = 4
     return [texture]
-  }, [images, draw])
+  }, [images, video, draw])
   useEffect(() => () => textures.forEach((texture) => texture.dispose()), [textures])
+
+  // The recording is only fetched once the camera first comes near, and only plays while it is here.
+  const film = useRef<{ element: HTMLVideoElement; texture: THREE.VideoTexture; playing: boolean; shown: boolean } | null>(null)
+  const still = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
+  useEffect(
+    () => () => {
+      film.current?.element.pause()
+      film.current?.element.removeAttribute('src')
+      film.current?.texture.dispose()
+      film.current = null
+    },
+    [video],
+  )
 
   // The fonts the drawing uses may arrive after it was first drawn.
   useEffect(() => {
@@ -81,6 +97,38 @@ export function Screen({
     g.position.y = at[1] + Math.sin(time * 0.6) * 0.07
     const here = 1 - THREE.MathUtils.smoothstep(Math.abs(pace.at - stage), 0.5, 0.92)
     g.scale.setScalar(Math.max(0.001, solidAt(formAt(g, state)) * here))
+
+    if (video && !still) {
+      if (!film.current && here > 0) {
+        const element = document.createElement('video')
+        element.src = element.canPlayType('video/mp4; codecs="avc1.640028"') ? video.src : video.webm
+        element.muted = true
+        element.loop = true
+        element.playsInline = true
+        element.preload = 'auto'
+        const texture = new THREE.VideoTexture(element)
+        texture.colorSpace = THREE.SRGBColorSpace
+        texture.anisotropy = 4
+        film.current = { element, texture, playing: false, shown: false }
+      }
+      const reel = film.current
+      if (reel) {
+        const play = here > 0.5
+        if (play !== reel.playing) {
+          reel.playing = play
+          if (play) {
+            reel.element.currentTime = 0
+            // A browser may refuse to play; the still stays up if it does.
+            void reel.element.play().catch(() => {})
+          } else reel.element.pause()
+        }
+        if (!reel.shown && reel.playing && reel.element.readyState >= 2 && reel.element.currentTime > 0) {
+          reel.shown = true
+          back.current.map = reel.texture
+          back.current.needsUpdate = true
+        }
+      }
+    }
 
     if (textures.length > 1) {
       const turn = Math.floor(time / HOLD)

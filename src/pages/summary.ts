@@ -1,4 +1,5 @@
 import { about, background, breakSection, buildSection, type Project, secureSection, site, summary, type Tone } from '../content.ts'
+import { findings } from '../findings.ts'
 import { esc } from './html.ts'
 import { type Page, person } from './layout.ts'
 import { heading, kind, metrics, primary, secondary, toneClass } from './parts.ts'
@@ -50,6 +51,13 @@ const body = (root: string) => `
     ${project(root, breakSection.project, 'danger')}
     ${project(root, secureSection.project, 'accent')}
   </div>
+  <a href="${root}${findings.href}" class="card ${toneClass.accent} mt-4 flex flex-col gap-4 rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+    <span>
+      <span class="label block">${esc(findings.label)} / ${esc(secureSection.project.title)}</span>
+      <span class="mt-3 block max-w-2xl leading-relaxed text-paper/80">Six things that did not behave as documented, in the library I build on and in my own code, each with the count that shows it.</span>
+    </span>
+    <span class="btn shrink-0 self-start sm:self-center">Read the findings <span aria-hidden="true">\u2192</span></span>
+  </a>
 </section>
 
 <section class="mt-16 sm:mt-20">
@@ -99,4 +107,5 @@ export const summaryPage = (siteUrl: string): Page => ({
   description: `${site.name}, ${site.role}. ${about.line} Projects: ${breakSection.project.title}, a ${breakSection.project.kind.toLowerCase()}, and ${secureSection.project.title}, a ${secureSection.project.kind.toLowerCase()}.`,
   data: { '@type': 'ProfilePage', mainEntity: person(siteUrl) },
   body,
+  counted: 'summary',
 })

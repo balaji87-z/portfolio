@@ -12,7 +12,7 @@ import { Hud } from './components/Hud'
 import { Nav } from './components/Nav'
 import { Proof } from './components/Proof'
 import { Rail } from './components/Rail'
-import { breakSection, buildSection, results, secureSection } from './content'
+import { breakSection, buildSection, findingsLink, results, secureSection } from './content'
 import { decodeIn } from './lib/decode'
 import { initAnimations, initSmoothScroll } from './lib/motion'
 import { session } from './lib/session'
@@ -61,6 +61,7 @@ export default function App() {
 
   const enter = useCallback((withSound: boolean) => {
     session.entered = true
+    window.portfolioVisits?.count('reach-enter')
     session.enteredAt = performance.now()
     setMuted(!withSound)
     startSound()
@@ -133,6 +134,7 @@ export default function App() {
           line={results.line}
           href={secureSection.project.href}
           linkLabel={secureSection.project.linkLabel}
+          more={findingsLink}
         >
           <dl className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
             {results.bars.map((bar) => (

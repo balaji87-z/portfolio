@@ -72,6 +72,14 @@ function Studio({ children }: { children: ReactNode }) {
 export default function Scene({ onReady }: { onReady?: () => void }) {
   const tier = useSyncExternalStore(watchQuality, qualityTier)
   const images = useMemo(() => breakSection.proof.images.map((path) => import.meta.env.BASE_URL + path), [])
+  const video = useMemo(
+    () => ({
+      src: import.meta.env.BASE_URL + breakSection.proof.video.src,
+      webm: import.meta.env.BASE_URL + breakSection.proof.video.webm,
+      poster: import.meta.env.BASE_URL + breakSection.proof.video.poster,
+    }),
+    [],
+  )
 
   return (
     <Canvas
@@ -111,7 +119,7 @@ export default function Scene({ onReady }: { onReady?: () => void }) {
         </Site>
 
         {/* Proof: the range's own pages, and the firewall's measured baseline. */}
-        <Screen at={SCREENS.zap} stage={STAGE.breakProof} toward={SHOTS[STAGE.breakProof].from} color={RED} images={images} />
+        <Screen at={SCREENS.zap} stage={STAGE.breakProof} toward={SHOTS[STAGE.breakProof].from} color={RED} images={images} video={video} />
         <Screen at={SCREENS.kortex} stage={STAGE.secureProof} toward={SHOTS[STAGE.secureProof].from} color={GREEN} draw={drawResults} />
       </Studio>
 

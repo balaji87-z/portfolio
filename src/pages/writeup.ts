@@ -55,6 +55,8 @@ const block = (root: string, item: Block) => {
           `<li class="flex gap-4"><span class="mt-[0.7em] size-1.5 shrink-0 rounded-full bg-(--tone)" aria-hidden="true"></span><span>${esc(line)}</span></li>`,
       )
       .join('')}</ul>`
+  if ('video' in item)
+    return `<figure><video controls preload="none" muted playsinline poster="${root}${esc(item.video.poster)}" width="${item.video.width}" height="${item.video.height}" class="block h-auto w-full rounded-xl border border-line"><source src="${root}${esc(item.video.src)}" type="video/mp4" /><source src="${root}${esc(item.video.webm)}" type="video/webm" /></video><figcaption class="mt-3 font-mono text-xs leading-relaxed text-mute">${esc(item.video.caption)}</figcaption></figure>`
   if ('shots' in item)
     return `<div class="grid gap-3 sm:grid-cols-3">${item.shots
       .map(
@@ -63,6 +65,7 @@ const block = (root: string, item: Block) => {
       )
       .join('')}</div>`
   if ('labs' in item) return labs()
+  if ('more' in item) return `<p>${secondary(root, item.more.href, item.more.label, '\u2192')}</p>`
   return bars()
 }
 
@@ -110,4 +113,5 @@ export const writeupPages = (siteUrl: string): Page[] =>
       author: person(siteUrl),
     },
     body: body(writeup, writeups[(i + 1) % writeups.length]),
+    counted: writeup.slug,
   }))

@@ -84,8 +84,18 @@ export const breakSection = {
   /** What the screen in the scene shows, and what is said beside it. */
   proof: {
     title: 'The range itself',
-    line: 'Screens from the ZAP-LABS front page: the range, its attack chain and its labs.',
+    line: 'One lab, start to finish: launched as a container, broken with SQL injection, flag captured.',
     images: ['proof/zap-1.jpg', 'proof/zap-2.jpg', 'proof/zap-3.jpg'],
+    /** A recording of the range in use, and the still shown until it plays. */
+    video: {
+      src: 'proof/zap-walkthrough.mp4',
+      /** For browsers that cannot play H.264. */
+      webm: 'proof/zap-walkthrough.webm',
+      poster: 'proof/zap-walkthrough.jpg',
+      width: 1280,
+      height: 800,
+      caption: 'Recorded on a local run of the range, in real time: 28 seconds from the dashboard to the flag.',
+    },
   },
   /** The twenty labs, in order. Each is one cube of the block in the scene. */
   labs: [
@@ -197,6 +207,12 @@ export const about = {
   ],
   /** Path or link to a r\u00e9sum\u00e9. Leave empty and the button is not shown. */
   resume: 'Kavin-Harish-Resume.pdf',
+}
+
+/** The page of findings. Its text is in findings.ts, which only the plain pages load. */
+export const findingsLink = {
+  href: 'findings/',
+  label: 'Findings',
 }
 
 /** The one-page summary for readers in a hurry. */

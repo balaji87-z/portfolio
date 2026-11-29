@@ -2,16 +2,21 @@
 // Every figure is taken from the project's own repository, so it can be checked there.
 
 import { breakSection, type Project, results, secureSection, type Tone } from './content.ts'
+import { findings } from './findings.ts'
 
 export type Block =
   | { p: string }
   | { list: string[] }
+  /** A recording, played on request. */
+  | { video: { src: string; webm: string; poster: string; width: number; height: number; caption: string } }
   /** Screens of the project, with what each one shows. */
   | { shots: { src: string; alt: string }[] }
   /** The twenty labs, grouped by vulnerability class. */
   | { labs: true }
   /** The measured baseline, drawn as bars. */
   | { results: true }
+  /** A button to another page of the site. */
+  | { more: { href: string; label: string } }
 
 export type Writeup = {
   slug: string
@@ -40,6 +45,7 @@ export const writeups: Writeup[] = [
       {
         heading: 'How it works',
         blocks: [
+          { video: breakSection.proof.video },
           {
             list: [
               'Launching a lab starts a Docker container that belongs to you alone and is thrown away afterwards.',
@@ -153,6 +159,15 @@ export const writeups: Writeup[] = [
           {
             p: 'Each engine change starts as a failing test. The engine\u2019s Go suite stands at 62 passing tests and the measuring tools\u2019 Python suite at 242.',
           },
+        ],
+      },
+      {
+        heading: 'What measuring turned up',
+        blocks: [
+          {
+            p: 'Measuring before trusting found things that did not behave as documented: the same request blocked 1,564 times and let through 436 times, a size limit that was set and never enforced, a 477 KB request that took 44 seconds, and two holes in my own gate. Each one is written up with its count, its cause and what I did about it.',
+          },
+          { more: { href: findings.href, label: 'Read the findings' } },
         ],
       },
       {

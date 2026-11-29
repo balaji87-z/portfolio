@@ -11,6 +11,12 @@ export type Page = {
   /** schema.org data describing the page. */
   data: object
   body: (root: string) => string
+  /** What the page is counted as when it is visited. A page without one is not counted. */
+  counted?: string
+  /** Kept out of search engines and the sitemap. */
+  unlisted?: boolean
+  /** Scripts the page runs, from the site's front page. The pages need none to be read. */
+  scripts?: string[]
 }
 
 export type Build = {
@@ -67,7 +73,7 @@ export function renderPage(page: Page, build: Build) {
     <meta name="theme-color" content="#07070a" />
     <title>${esc(title)}</title>
     <meta name="description" content="${esc(page.description)}" />
-    <link rel="canonical" href="${esc(url)}" />
+    <link rel="canonical" href="${esc(url)}" />${page.unlisted ? '\n    <meta name="robots" content="noindex, nofollow" />' : ''}
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="${esc(site.name)}" />
     <meta property="og:title" content="${esc(title)}" />
@@ -77,6 +83,7 @@ export function renderPage(page: Page, build: Build) {
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json">${json({ '@context': 'https://schema.org', ...page.data })}</script>
     <link rel="stylesheet" href="${href(root, build.css)}" />
+    <script defer src="${root}visits.js"${page.counted ? ` data-page="${esc(page.counted)}"` : ''}></script>${(page.scripts ?? []).map((script) => `\n    <script defer src="${root}${esc(script)}"></script>`).join('')}
   </head>
   <body>
     <a href="#main" class="btn sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-10">Skip to content</a>

@@ -26,14 +26,15 @@ The résumé button opens `public/Kavin-Harish-Resume.pdf`. `Kavinharish_resume.
 
 ## The plain pages
 
-Not everyone has time for a fly-through, and a search engine can't take one. So the site also has three ordinary pages with no script on them:
+Not everyone has time for a fly-through, and a search engine can't take one. So the site also has four ordinary pages that need no script to be read:
 
 | Page | What it is |
 | --- | --- |
 | `summary/` | Who, both projects, internships, education, certificates and contact, on one page. Linked from the entrance screen. |
 | `writeups/zap-labs/`, `writeups/kortex-shield/` | How each project is built and how it is checked. Linked from each project card. |
+| `findings/` | What measuring kortex-shield turned up, each with its count, cause and evidence file. Linked from the kortex-shield proof stop, its write-up and the summary. |
 
-Their text is in [`src/content.ts`](src/content.ts) and [`src/writeups.ts`](src/writeups.ts); [`src/pages/`](src/pages) turns it into HTML, and the plugin in `vite.config.ts` writes the files, along with `sitemap.xml`, at build time. The same plugin gives the front page a short text version for readers that run no script, and structured data for search engines.
+Their text is in [`src/content.ts`](src/content.ts), [`src/writeups.ts`](src/writeups.ts) and [`src/findings.ts`](src/findings.ts); [`src/pages/`](src/pages) turns it into HTML, and the plugin in `vite.config.ts` writes the files, along with `sitemap.xml`, at build time. The same plugin gives the front page a short text version for readers that run no script, and structured data for search engines.
 
 Set `email` in `site` to turn the contact button into a mail link; while it is empty the button points to GitHub.
 
@@ -71,6 +72,16 @@ Every object gathers out of particles as the camera approaches. In flight there 
 Adding a stop: add a `Slide` to the page, and a matching entry to `SHOTS` and `STAGE` in `src/three/journey.ts`, in page order. Every stop has to fit on one screen, because nothing on it scrolls.
 
 The numbers on the kortex-shield screen (`results` in `src/content.ts`) are counts from that repository's `docs/baseline-*.md` (now `baseline-v1.9.md`); update them there, and the figures quoted in `src/writeups.ts`, when the baseline changes. To add a résumé button, set `about.resume` to its path or link. The ZAP-LABS pictures are in `public/proof/`.
+
+## Counting visits
+
+[`public/visits.js`](public/visits.js) counts visits with no cookies and no storage: each thing counted is one request that adds 1 to a named counter at [Abacus](https://abacus.jasoncameron.dev), a free counting service. It counts arrivals from outside the site (in total, per day, and by where they came from: LinkedIn, GitHub, a search engine, direct, other), each page opened, how far into the fly-through a visitor gets, and clicks on the résumé, email, LinkedIn and GitHub links. A browser that sends Do Not Track or Global Privacy Control is not counted, nor is an automated browser or a local preview. If the service is down, nothing on the site changes.
+
+The numbers are on `visits/`, a page nothing links to and search engines are asked to skip. It is not secret: anyone who knows a counter's name can read it. Counters are named in `visits.js` and listed in [`public/visits-board.js`](public/visits-board.js); a new one has to be added to both.
+
+## The ZAP-LABS recording
+
+`public/proof/zap-walkthrough.mp4` (with a `.webm` copy for browsers without H.264) plays on the screen at the ZAP-LABS proof stop and in its write-up. It is a real-time recording of the range run locally: a lab container is launched, broken with SQL injection and gives up its flag. The sign-in step was stood in for, since the local run has no accounts.
 
 ## Stack
 

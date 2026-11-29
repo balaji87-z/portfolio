@@ -14,6 +14,7 @@ export function Proof({
   line,
   href,
   linkLabel,
+  more,
   children,
 }: {
   chapter: string
@@ -23,6 +24,8 @@ export function Proof({
   line: string
   href: string
   linkLabel: string
+  /** A second link, to a page of this site. */
+  more?: { href: string; label: string }
   /** The same facts as the screen shows, as text, for anyone who can't read the screen. */
   children?: ReactNode
 }) {
@@ -42,10 +45,18 @@ export function Proof({
           {line}
         </p>
         {children && <div {...rise(3)}>{children}</div>}
-        <a href={href} className="btn mt-7" {...rise(4)}>
-          {linkLabel}
-          <span aria-hidden>↗</span>
-        </a>
+        <div className="mt-7 flex flex-wrap gap-2.5" {...rise(4)}>
+          <a href={href} className="btn">
+            {linkLabel}
+            <span aria-hidden>↗</span>
+          </a>
+          {more && (
+            <a href={more.href} className="btn">
+              {more.label}
+              <span aria-hidden>→</span>
+            </a>
+          )}
+        </div>
       </div>
     </Slide>
   )

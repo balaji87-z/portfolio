@@ -1,14 +1,18 @@
-// The plain pages of the site: a one-page summary and a write-up for each project. They are
-// ordinary HTML with no script, so they open at once and search engines can read them.
+// The plain pages of the site: a one-page summary, a write-up for each project and the findings. They are
+// ordinary HTML that needs no script to be read, so they open at once and search engines can read them.
+// The only script on them counts the visit (public/visits.js).
 // vite.config.ts writes them out; the 3D front page links to them.
 
 import { about, breakSection, secureSection, site, summary } from '../content.ts'
 import { esc, json } from './html.ts'
 import { type Build, type Page, person, renderPage } from './layout.ts'
 import { summaryPage } from './summary.ts'
+import { visitsPage } from './visits.ts'
+import { findings } from '../findings.ts'
+import { findingsPage } from './findings.ts'
 import { writeupPages } from './writeup.ts'
 
-const pages = (siteUrl: string): Page[] => [summaryPage(siteUrl), ...writeupPages(siteUrl)]
+const pages = (siteUrl: string): Page[] => [summaryPage(siteUrl), ...writeupPages(siteUrl), findingsPage(siteUrl), visitsPage(siteUrl)]
 
 /** Every plain page as a finished document. */
 export const plainPages = (build: Build) =>
@@ -16,7 +20,7 @@ export const plainPages = (build: Build) =>
 
 export const sitemap = (siteUrl: string) => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${['', ...pages(siteUrl).map((page) => page.path)].map((path) => `  <url><loc>${esc(`${siteUrl}/${path}`)}</loc></url>`).join('\n')}
+${['', ...pages(siteUrl).filter((page) => !page.unlisted).map((page) => page.path)].map((path) => `  <url><loc>${esc(`${siteUrl}/${path}`)}</loc></url>`).join('\n')}
 </urlset>
 `
 
@@ -42,6 +46,7 @@ export const frontPageFallback = () => `
           `<li><a href="${project.writeup}" style="text-decoration: underline">${esc(project.title)}</a>: ${esc(project.kind.toLowerCase())}. ${esc(project.summary)}</li>`,
       )
       .join('\n    ')}
+    <li><a href="${findings.href}" style="text-decoration: underline">${esc(findings.label)}</a>: ${esc(findings.lede)}</li>
     ${about.resume ? `<li><a href="${about.resume}" style="text-decoration: underline">R\u00e9sum\u00e9 (PDF)</a></li>` : ''}
     <li><a href="mailto:${esc(site.email)}" style="text-decoration: underline">${esc(site.email)}</a></li>
   </ul>
