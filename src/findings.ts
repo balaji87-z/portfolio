@@ -20,7 +20,7 @@ export type Finding = {
 export const findings = {
   ...findingsLink,
   title: 'Findings',
-  lede: 'What turned up while I measured a firewall instead of trusting it: things that did not behave as documented, in the library I build on and in my own code, each with the count that shows it.',
+  lede: 'What turned up while I measured a firewall instead of trusting it: things that did not behave as documented or as I had assumed, in the library and rules I build on and in my own code, each with the count that shows it.',
   note: 'Two of these are known to the Coraza maintainers, and I link their issue and fix. What I add is the measurement: how often it happens, a test that reproduces it, and what it took to make my engine safe on the release people actually run.',
   /** Where the evidence files live. */
   repo: `${secureSection.project.href}/blob/main/`,
@@ -120,6 +120,30 @@ export const findings = {
       sources: ['docs/baseline-v0.8.md', 'docs/baseline-v1.1.md'],
     },
     {
+      title: 'An attack in an XML attribute goes straight through',
+      where: 'OWASP CRS 4.25.2, default settings',
+      status: 'Switch added to my engine, off by default. Both reference firewalls let it through too.',
+      rows: [
+        {
+          label: 'Measured',
+          text: '158 hand-written requests check whether the firewall and the server behind it read a request the same way. One marker attack reached the server\u2019s parser unseen: the one written as the value of an XML attribute. Go\u2019s and Python\u2019s XML parsers both hand that value to the application.',
+        },
+        {
+          label: 'Cause',
+          text: 'By default, CRS 4.25.2 leaves XML attributes out of what its attack rules inspect; a variable (tx.crs_xml_attr_inspect) turns them on. The ModSecurity and Coraza connector images pass the same request, and block the same payload when it is the text of an element.',
+        },
+        {
+          label: 'What I did',
+          text: 'Added a switch that sets the variable, with a test that shows the switch is the only difference between forwarded and blocked. With it on, none of the 158 requests reaches a parser.',
+        },
+        {
+          label: 'Limit',
+          text: 'It is off by default, so on default settings my own parsing check fails on this 1 case of 62. I have not yet measured what the switch does to legitimate traffic, and I will not turn it on before I have.',
+        },
+      ],
+      sources: ['docs/baseline-v2.2.md'],
+    },
+    {
       title: 'Two holes in my own gate',
       where: 'kortex-shield engine',
       status: 'Fixed.',
@@ -138,6 +162,94 @@ export const findings = {
         },
       ],
       sources: ['docs/baseline-v1.9.md'],
+    },
+    {
+      title: 'One stalled connection held up every other',
+      where: 'kortex-shield engine',
+      status: 'Fixed.',
+      rows: [
+        {
+          label: 'Measured',
+          text: 'With one connection open and its request head left unfinished, a second, complete request got no answer within 3 seconds. A head over 65,536 bytes, or one that never ended, was dropped with no answer and no log entry. And 66 of 88 mixes of line endings got no answer within 3 seconds.',
+        },
+        {
+          label: 'Cause',
+          text: 'The gate read each request head inside the loop that accepts connections, so it handled one connection at a time and waited up to 30 seconds for each. It also did not treat a blank line ending in a bare line feed as the end of a head, which Go\u2019s server does. I found the first while writing a test for something else.',
+        },
+        {
+          label: 'What I did',
+          text: 'Each connection is now checked on its own, the number waiting is counted and capped at 256, and everything the gate refuses gets an answer and a log entry. All 88 line-ending mixes are decided the way Go\u2019s server decides them.',
+        },
+      ],
+      sources: ['docs/baseline-v2.2.md', 'reports/step-27.md'],
+    },
+    {
+      title: 'Five faults the CRS test suite found in my engine',
+      where: 'kortex-shield engine',
+      status: 'Fixed. The suite that found them still fails 125 tests, each accounted for.',
+      rows: [
+        {
+          label: 'Measured',
+          text: 'I ran the CRS project\u2019s own 4,987 regression tests against the engine for the first time. 4,857 passed.',
+        },
+        {
+          label: 'Cause',
+          text: 'In four, the rules were judging a tidied copy of the request. They got a normalised target and \u201cHTTP/1.1\u201d whatever was sent. They never saw a Transfer-Encoding header, because Go removes it. A request with no Host line was shown with an empty one. Content-Length was passed twice. The fifth: a body target I had added to rule 942130 stopped it matching a tautology in a form body.',
+        },
+        {
+          label: 'What I did',
+          text: 'Five failing tests, then five fixes. 4,862 tests pass now and none went the other way. Every dataset was replayed afterwards, request by request: no answer changed.',
+        },
+        {
+          label: 'Limit',
+          text: 'My bar is all 4,987. Of the 125 that fail, 78 need response inspection, which the engine does not do; 19 expect a content-type allow-list it does not have; 15 are requests CRS wrote as harmless that match through a body target I added, so they are possible false alarms of mine; 3 are refused by the gate before the rules run; and 10 fail the same way on stock Coraza.',
+        },
+      ],
+      sources: ['docs/baseline-v2.0.md', 'reports/step-25.md'],
+    },
+    {
+      title: 'My fix made the rules and the backend read different paths',
+      where: 'kortex-shield engine',
+      status: 'Fixed. One difference from ModSecurity is unexplained.',
+      rows: [
+        {
+          label: 'Measured',
+          text: 'For 9 of 11 test paths holding a raw byte that Go escapes, the rules saw one spelling and the backend received another. Sent as /a"b, it arrived as /a%22b.',
+        },
+        {
+          label: 'Cause',
+          text: 'One of the five fixes above. I had changed the engine to give the rules the path exactly as sent, and left the forwarding on Go\u2019s re-encoded path. The parsing check caught it.',
+        },
+        {
+          label: 'What I did',
+          text: 'The backend now gets the same bytes the rules judged, and a path that cannot be forwarded unchanged is refused.',
+        },
+        {
+          label: 'Limit',
+          text: 'A path traversal written in raw overlong UTF-8 bytes is now forwarded with no rule matching. My engine used to block it, by accident: the rules were being shown Go\u2019s percent-encoded spelling. The Coraza connector passes it too; ModSecurity blocks it. All three block the percent-encoded spelling. Why the two libraries differ on the raw bytes I have not established.',
+        },
+      ],
+      sources: ['docs/baseline-v2.2.md'],
+    },
+    {
+      title: 'A dead worker cost the client 2 seconds and five requests',
+      where: 'kortex-shield engine',
+      status: 'Fixed for a dead worker. Not handled when the whole engine dies.',
+      rows: [
+        {
+          label: 'Measured',
+          text: 'I killed the worker process that was inspecting a request. The engine noticed nothing for 2,004 ms, answered as if the request had been slow, and refused that client\u2019s next five requests as a penalty.',
+        },
+        {
+          label: 'What I did',
+          text: 'A dead worker is noticed at once, and a setting says what happens to the request: refused, which is the default, or forwarded uninspected, logged either way. With all four workers killed mid-run, the 4 requests that met a dead worker were answered as the setting says and the 26 after them were judged normally.',
+        },
+        {
+          label: 'Limit',
+          text: 'If the whole engine process is killed, the client gets a refused connection and no setting can act; that needs something in front of the engine, which is not built. And with the setting on \u201cforward\u201d, 2 attacks reached the backend in that run, with a log line as the only record.',
+        },
+      ],
+      sources: ['docs/baseline-v2.3.md'],
     },
     {
       title: 'Mistakes in my own numbers',

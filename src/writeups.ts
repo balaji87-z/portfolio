@@ -115,11 +115,13 @@ export const writeups: Writeup[] = [
           { p: 'The first thing built was not the firewall. It was the way to measure one.' },
           {
             list: [
-              'Eight frozen datasets with checksums, 32,734 requests in all.',
-              'Attacks: 1,054 samples (527 distinct payloads, each at two injection points, across four attack families), then 320 that send a subset of the payloads through different request carriers and 192 that send them in different encodings.',
+              'Nine frozen datasets with checksums, 35,404 requests in all.',
+              'Attacks the settings were tuned on: 1,054 samples (527 distinct payloads, each at two injection points, across four attack families), then 320 that send a subset of the payloads through different request carriers and 192 that send them in different encodings.',
+              'Held-out attacks: 2,670 requests (1,335 payloads from PayloadsAllTheThings, each at two injection points, across nine families, five of them new). No engine setting was chosen with them.',
               'Legitimate traffic: 988 requests recorded from 80 scripted browser sessions on the real Juice Shop, 180 hand-written inputs that look like attacks and are not, and 30,000 requests sampled from the open-appsec WAF Comparison Project, 10,000 of them held out.',
               'A runner that sends each request exactly as written, tagged with a sample ID, and matches it to the firewall\u2019s audit log.',
-              'A reference to beat: ModSecurity with OWASP CRS 4.25.2 in front of Juice Shop.',
+              'Two references with the same OWASP CRS 4.25.2 rules: ModSecurity and the Coraza connector, as their published images.',
+              'The CRS project\u2019s own regression suite, 4,987 tests, and 158 hand-written requests that check whether the engine and the server behind it read a request the same way.',
               'Three rules for every figure: each sample records where it came from, each rate is reported with its count and a 95% interval, and a number is only quoted if one command regenerates it.',
             ],
           },
@@ -133,10 +135,19 @@ export const writeups: Writeup[] = [
             p: `These are the engine\u2019s own runs, from baseline ${results.version}. ${results.note}`,
           },
           {
-            p: 'The legitimate requests are the 10,000 held-out ones, replayed against a stub backend, and the count is the worst case: everything the engine did not let through. Raising the paranoia level catches 70 more attacks and refuses about four times as much legitimate traffic. That trade-off is what every later claim is held against.',
+            p: 'Held-out matters. On the earlier attack set, which the settings had seen, the engine blocks 954 and 1,024 of 1,054 (90.5% and 97.2%). On attacks it had never been run on, that falls to 82.9% and 91.5%, so those are the numbers on the chart. The Coraza connector blocks exactly the same requests; ModSecurity differs on 8 at level 1 and none at level 2.',
+          },
+          {
+            p: 'The weakest family is LDAP injection: 8 of 60 blocked at level 1 and 14 of 60 at level 2, on all three firewalls. CRS 4.25.2 has a single LDAP rule. Command injection is next, at 98 of 142 at level 1.',
+          },
+          {
+            p: 'The legitimate requests are the 10,000 held-out ones, replayed against a stub backend, and the count is the worst case: everything the engine did not let through. Raising the paranoia level catches 230 more attack requests and refuses about four times as much legitimate traffic. That trade-off is what every later claim is held against.',
           },
           {
             p: 'On recorded Juice Shop browsing the engine blocks 124 of 774 requests where the reference blocks 184. 120 of the 124 are PUT and DELETE requests, which the engine\u2019s method list does not allow: a setting to align, not a detection.',
+          },
+          {
+            p: 'On the CRS project\u2019s own regression suite the engine passes 4,862 of 4,987 tests (97.49%). My bar is all of them, so this one is failing. Each of the 125 is accounted for: 78 need response inspection, which the engine does not do; 19 expect a content-type allow-list it does not have; 15 are requests CRS wrote as harmless that match through a body target I added; 3 are refused by the gate before the rules run; and 10 fail the same way on stock Coraza.',
           },
         ],
       },
@@ -153,11 +164,16 @@ export const writeups: Writeup[] = [
               'Repeatable rule matching. Stock Coraza v3.8.1 gave the same request different answers on replay (1,564 blocked and 436 passed out of 2,000). A small patch that walks its collections in sorted order makes it 2,000 out of 2,000.',
               'Body size limits enforced by the engine itself. Testing showed that Coraza v3.7.0 does not enforce one of its configured limits.',
               'A time budget for each request. Testing had found a 477 KB text body that took 44 seconds to process inside the library.',
+              'Shadow mode. Started in detection-only, the engine forwards everything and logs what it would have refused. Over 10,080 replayed requests the 6,430 would-block entries match the 6,430 blocks one for one, down to the rule IDs.',
+              'A fail mode. If the worker inspecting a request dies, the request is refused (the default) or forwarded uninspected, and logged either way.',
               'An endpoint that prints the effective configuration, so what is running can be proven from inside the container.',
             ],
           },
           {
-            p: 'Each engine change starts as a failing test. The engine\u2019s Go suite stands at 62 passing tests and the measuring tools\u2019 Python suite at 242.',
+            p: 'Each engine change starts as a failing test. The engine\u2019s Go suite stands at 87 passing tests and the measuring tools\u2019 Python suite at 284.',
+          },
+          {
+            p: 'Against the same backend with no firewall in front, inspection in the engine adds about 0.4 to 0.9 ms at the median and 1.0 to 2.6 ms at the 99th percentile at paranoia level 1. That is a first reading on one shared machine with a slow test client, not a load test.',
           },
         ],
       },
@@ -165,7 +181,7 @@ export const writeups: Writeup[] = [
         heading: 'What measuring turned up',
         blocks: [
           {
-            p: 'Measuring before trusting found things that did not behave as documented: the same request blocked 1,564 times and let through 436 times, a size limit that was set and never enforced, a 477 KB request that took 44 seconds, and two holes in my own gate. Each one is written up with its count, its cause and what I did about it.',
+            p: 'Measuring before trusting found things that did not behave as documented: the same request blocked 1,564 times and let through 436 times, a size limit that was set and never enforced, a 477 KB request that took 44 seconds, and an attack in an XML attribute that all three firewalls let through. In my own engine: one stalled connection that held up every other, and five faults that the CRS project\u2019s own tests found. Each one is written up with its count, its cause and what I did about it.',
           },
           { more: { href: findings.href, label: 'Read the findings' } },
         ],
@@ -174,7 +190,10 @@ export const writeups: Writeup[] = [
         heading: 'Still open',
         blocks: [
           {
-            p: 'The attack figures are in-sample for one engine setting, so a held-out attack set comes next. The CRS regression suite has not been run on the patched engine, and added latency under load has not been measured. Any machine-learning layer is an addition, not a replacement: it has to beat the CRS baseline on attack families it has never seen, at an equal or lower false-positive rate, before it ships.',
+            p: 'The project has seven acceptance bars, and one passes as written: shadow mode. The rule suite fails on 125 tests. The parsing check fails on 1 case of 62 with default settings, the XML attribute. The fail mode holds when a worker dies, not when the whole engine process does. Latency has a first reading and no target. Recall and false-positive targets are not set yet, and the PCI DSS 6.4.2 check is not started.',
+          },
+          {
+            p: 'Any machine-learning layer is an addition, not a replacement: it has to beat the CRS baseline on attack families it has never seen, at an equal or lower false-positive rate, before it ships.',
           },
         ],
       },

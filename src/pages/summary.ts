@@ -54,7 +54,7 @@ const body = (root: string) => `
   <a href="${root}${findings.href}" class="card ${toneClass.accent} mt-4 flex flex-col gap-4 rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
     <span>
       <span class="label block">${esc(findings.label)} / ${esc(secureSection.project.title)}</span>
-      <span class="mt-3 block max-w-2xl leading-relaxed text-paper/80">Six things that did not behave as documented, in the library I build on and in my own code, each with the count that shows it.</span>
+      <span class="mt-3 block max-w-2xl leading-relaxed text-paper/80">What did not behave as documented, in the library I build on and in my own code, each with the count that shows it.</span>
     </span>
     <span class="btn shrink-0 self-start sm:self-center">Read the findings <span aria-hidden="true">\u2192</span></span>
   </a>
